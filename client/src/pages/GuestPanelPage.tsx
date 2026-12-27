@@ -95,7 +95,7 @@ export function GuestPanelPage() {
             Você ainda não escolheu nenhum presente
           </h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: 18 }}>
-            Explore a lista do Jonas e da May para escolher um item ou enviar um Pix.
+            Explore a lista do Jonas e da Mayra para escolher um item ou enviar um Pix.
           </p>
           <Link to="/" className="btn btn-primary">
             Explorar presentes

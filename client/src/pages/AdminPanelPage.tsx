@@ -197,7 +197,7 @@ export function AdminPanelPage() {
   return (
     <main className="container" style={{ padding: '32px 20px 64px', maxWidth: 980 }}>
       <div style={{ marginBottom: 22 }}>
-        <h1 style={{ fontSize: '1.9rem' }}>Painel Administrativo — Jonas & May</h1>
+        <h1 style={{ fontSize: '1.9rem' }}>Painel Administrativo — Jonas & Mayra</h1>
         <p style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
           Gerencie os presentes com links de afiliado, configure a chave Pix e confirme recebimentos.
         </p>

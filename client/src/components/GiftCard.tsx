@@ -23,7 +23,7 @@ export function GiftCard({ gift, onSelect }: GiftCardProps) {
 
   return (
     <article
-      className="card"
+      className="card gift-card"
       style={{
         display: 'flex',
         flexDirection: 'column',

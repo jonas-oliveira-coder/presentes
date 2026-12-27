@@ -10,7 +10,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       password: process.env.ADMIN_JONAS_PASSWORD || 'changeme123',
     },
     {
-      name: process.env.ADMIN_MAY_NAME || 'May',
+      name: process.env.ADMIN_MAY_NAME || 'Mayra',
       email: (process.env.ADMIN_MAY_EMAIL || 'may@casa.local').toLowerCase(),
       password: process.env.ADMIN_MAY_PASSWORD || 'changeme123',
     },
@@ -36,7 +36,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
     create: {
       id: 1,
       pixKey: '',
-      merchantName: 'Jonas e May',
+      merchantName: 'Jonas e Mayra',
       merchantCity: 'Brasil',
       txidPrefix: 'CASA',
     },

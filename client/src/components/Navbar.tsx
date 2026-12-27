@@ -17,19 +17,19 @@ export function Navbar() {
         position: 'sticky',
         top: 0,
         zIndex: 20,
-        background: 'rgba(250, 247, 242, 0.92)',
+        background: 'rgba(247, 249, 252, 0.92)',
         backdropFilter: 'blur(10px)',
         borderBottom: '1px solid var(--border-subtle)',
       }}
     >
       <div
-        className="container"
+        className="container navbar-inner"
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           minHeight: 68,
-          gap: 16,
+          gap: 12,
         }}
       >
         <Link
@@ -57,7 +57,7 @@ export function Navbar() {
           >
             <Gift size={18} />
           </span>
-          <span>Casa Jonas & May</span>
+          <span>Jonas & Mayra</span>
         </Link>
 
         <nav style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

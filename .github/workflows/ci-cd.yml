@@ -77,8 +77,8 @@ jobs:
               git fetch origin main
               git reset --hard origin/main
               npm ci --omit=dev --ignore-scripts
-              npx prisma generate
-              npx prisma db push
+              npx prisma@6.19.3 generate
+              npx prisma@6.19.3 db push
               systemctl restart casa
               systemctl is-active --quiet casa
             "

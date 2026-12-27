@@ -71,11 +71,13 @@ export function GiftActionModal({ gift, onClose, onSuccess }: GiftActionModalPro
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
+      className="modal-backdrop"
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 50,
-        background: 'rgba(31, 27, 24, 0.52)',
+        background: 'rgba(20, 40, 75, 0.52)',
+        backdropFilter: 'blur(3px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -83,7 +85,7 @@ export function GiftActionModal({ gift, onClose, onSuccess }: GiftActionModalPro
       }}
     >
       <div
-        className="card"
+        className="card modal-panel"
         style={{
           width: '100%',
           maxWidth: 480,
@@ -138,7 +140,7 @@ export function GiftActionModal({ gift, onClose, onSuccess }: GiftActionModalPro
             </div>
 
             <div className="field">
-              <label htmlFor="gift-message">Recado para Jonas & May (opcional)</label>
+              <label htmlFor="gift-message">Recado para Jonas & Mayra (opcional)</label>
               <textarea
                 id="gift-message"
                 className="textarea"

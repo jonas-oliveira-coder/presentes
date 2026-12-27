@@ -1,10 +1,35 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Sparkles } from 'lucide-react';
 import { api, type Gift } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { GiftCard } from '../components/GiftCard';
 import { GiftActionModal } from '../components/GiftActionModal';
+
+function FloralCorner({ style }: { style: CSSProperties }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="130"
+      height="130"
+      viewBox="0 0 130 130"
+      fill="none"
+      style={{
+        position: 'absolute',
+        pointerEvents: 'none',
+        opacity: 0.45,
+        ...style,
+      }}
+    >
+      <circle cx="32" cy="36" r="22" fill="#8FB1DA" fillOpacity="0.45" />
+      <circle cx="52" cy="24" r="14" fill="#1E4278" fillOpacity="0.28" />
+      <circle cx="24" cy="64" r="12" fill="#5C85B8" fillOpacity="0.32" />
+      <ellipse cx="78" cy="30" rx="18" ry="8" transform="rotate(-18 78 30)" fill="#B9CDE5" />
+      <ellipse cx="30" cy="90" rx="8" ry="18" transform="rotate(14 30 90)" fill="#B9CDE5" />
+      <circle cx="32" cy="36" r="5" fill="#14284B" fillOpacity="0.55" />
+    </svg>
+  );
+}
 
 export function HomePage() {
   const { user } = useAuth();
@@ -58,35 +83,55 @@ export function HomePage() {
   }
 
   return (
-    <main className="container" style={{ padding: '32px 20px 64px' }}>
+    <main className="container" style={{ padding: '28px 20px 64px' }}>
       <section
-        className="card"
+        className="card invitation-hero animate-enter"
         style={{
-          padding: '32px 28px',
+          padding: '42px 36px',
           marginBottom: 28,
-          background:
-            'linear-gradient(135deg, #fffdf9 0%, var(--accent-primary-soft) 100%)',
           display: 'flex',
           flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
           gap: 12,
         }}
       >
+        <FloralCorner style={{ top: -18, left: -18 }} />
+        <FloralCorner style={{ bottom: -18, right: -18, transform: 'rotate(180deg)' }} />
+
         <span
           className="badge"
           style={{
-            alignSelf: 'flex-start',
-            background: '#fff',
+            background: 'var(--accent-primary-soft)',
             color: 'var(--accent-primary)',
-            border: '1px solid var(--border-subtle)',
+            border: '1px solid var(--frame-line)',
           }}
         >
           <Sparkles size={14} />
-          Lista de Casa Nova
+          Lista de Presentes
         </span>
-        <h1 style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.5rem)' }}>
-          Ajude a montar o cantinho do Jonas & da May
+
+        <h1
+          style={{
+            fontSize: 'clamp(2rem, 4.5vw, 2.9rem)',
+            letterSpacing: '0.03em',
+            fontWeight: 600,
+          }}
+        >
+          JONAS &amp; MAYRA
         </h1>
-        <p style={{ maxWidth: 640, color: 'var(--text-secondary)', fontSize: '1rem' }}>
+
+        <p
+          style={{
+            fontStyle: 'italic',
+            color: 'var(--accent-primary)',
+            fontSize: '0.98rem',
+          }}
+        >
+          “e desde então, caminhamos juntos pela vida...”
+        </p>
+
+        <p style={{ maxWidth: 620, color: 'var(--text-secondary)', fontSize: '0.98rem' }}>
           Escolha um presente da nossa curadoria na Shopee ou Mercado Livre, ou envie o
           valor exato via Pix com QR Code na hora.
         </p>
@@ -94,12 +139,14 @@ export function HomePage() {
 
       <section
         aria-label="Filtros da lista"
+        className="animate-enter"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
           gap: 12,
           marginBottom: 24,
           alignItems: 'end',
+          animationDelay: '80ms',
         }}
       >
         <div className="field">
@@ -108,7 +155,12 @@ export function HomePage() {
             <Search
               size={16}
               color="var(--text-muted)"
-              style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
+              style={{
+                position: 'absolute',
+                left: 12,
+                top: '50%',
+                transform: 'translateY(-50%)',
+              }}
             />
             <input
               id="search-gifts"
@@ -185,7 +237,7 @@ export function HomePage() {
           Carregando presentes...
         </p>
       ) : gifts.length === 0 ? (
-        <div className="card" style={{ padding: 36, textAlign: 'center' }}>
+        <div className="card animate-enter" style={{ padding: 36, textAlign: 'center' }}>
           <h2 style={{ fontSize: '1.25rem', marginBottom: 8 }}>
             Nenhum presente encontrado
           </h2>
@@ -201,8 +253,14 @@ export function HomePage() {
             gap: 20,
           }}
         >
-          {gifts.map((gift) => (
-            <GiftCard key={gift.id} gift={gift} onSelect={handleSelectGift} />
+          {gifts.map((gift, idx) => (
+            <div
+              key={gift.id}
+              className="animate-stagger"
+              style={{ '--index': idx } as CSSProperties}
+            >
+              <GiftCard gift={gift} onSelect={handleSelectGift} />
+            </div>
           ))}
         </div>
       )}
