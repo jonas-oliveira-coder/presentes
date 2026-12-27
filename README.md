@@ -1,4 +1,4 @@
-# Casa — Lista de Presentes (Jonas & May)
+# Presentes — Lista de Presentes (Jonas & May)
 
 Monólito único com **Frontend** (`client/` — Vite + React + TypeScript) e **Backend/API** (`server/` — Node.js + Express + TypeScript + Prisma + SQLite) no mesmo repositório.
 
@@ -7,6 +7,8 @@ Monólito único com **Frontend** (`client/` — Vite + React + TypeScript) e **
 - **Login único com roteamento por perfil**:
   - `ADMIN` (Jonas e May): Painel Administrativo (`/admin`) para cadastrar/editar presentes, configurar chave Pix e confirmar recebimentos.
   - `GUEST` (Convidados): Painel do Convidado (`/me`) para acompanhar reservas e pagamentos via Pix.
+- **Tema Claro / Escuro automático**: segue `prefers-color-scheme` do sistema por padrão e permite alternância manual na barra superior.
+- **Navegação responsiva**: barra horizontal no desktop e menu hambúrguer com drawer deslizante no mobile (`<= 768px`).
 - **Links de afiliado preservados**: suporta **Shopee**, **Mercado Livre** e outras lojas mantendo a URL completa (parâmetros de rastreio intactos).
 - **Pix estático com valor exato (EMV BR Code)**: gera QR Code e "Pix Copia e Cola" com o valor do item e fluxo de confirmação manual pelo casal.
 
@@ -37,6 +39,11 @@ Monólito único com **Frontend** (`client/` — Vite + React + TypeScript) e **
 npm run build
 npm start
 ```
+
+### Deploy (VPS + GitHub Actions)
+- **Workflow**: [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) executa testes, build e deploy automático a cada push na branch `main`.
+- **Diretório na VPS**: `/opt/presentes`
+- **Serviço systemd**: `presentes.service` (`/etc/systemd/system/presentes.service`)
 
 ---
 
