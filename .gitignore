@@ -8,3 +8,4 @@ prisma/*.db-journal
 .superpowers/
 *.log
 *.tsbuildinfo
+*.key
