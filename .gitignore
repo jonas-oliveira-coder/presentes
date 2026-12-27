@@ -9,3 +9,4 @@ prisma/*.db-journal
 *.log
 *.tsbuildinfo
 *.key
+*.zip

@@ -107,7 +107,7 @@ export function GuestPanelPage() {
             Confirme sua presença e acompanhe seus presentes ou Pix enviados.
           </p>
         </div>
-        <Link to="/" className="btn btn-primary">
+        <Link to="/presentes" className="btn btn-primary">
           Ver lista de presentes
         </Link>
       </div>
@@ -212,7 +212,7 @@ export function GuestPanelPage() {
           <p style={{ color: 'var(--text-secondary)', marginBottom: 18 }}>
             Explore a lista do Jonas e da Mayra para escolher um item ou enviar um Pix.
           </p>
-          <Link to="/" className="btn btn-primary">
+          <Link to="/presentes" className="btn btn-primary">
             Explorar presentes
           </Link>
         </div>

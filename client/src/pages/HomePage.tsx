@@ -76,7 +76,7 @@ export function HomePage() {
 
   function handleSelectGift(gift: Gift) {
     if (!user) {
-      navigate('/login', { state: { from: '/' } });
+      navigate('/login', { state: { from: '/presentes' } });
       return;
     }
     setSelectedGift(gift);
@@ -125,10 +125,12 @@ export function HomePage() {
           style={{
             fontStyle: 'italic',
             color: 'var(--accent-primary)',
-            fontSize: '0.98rem',
+            fontSize: '0.96rem',
+            maxWidth: 580,
           }}
         >
-          “e desde então, caminhamos juntos pela vida...”
+          “Assim, já não são dois, mas uma só carne. Portanto, o que Deus uniu, ninguém
+          separe.” — Mateus 19:6
         </p>
 
         <p style={{ maxWidth: 620, color: 'var(--text-secondary)', fontSize: '0.98rem' }}>

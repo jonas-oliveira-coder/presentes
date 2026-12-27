@@ -60,7 +60,13 @@ export function Navbar() {
           <span>Jonas & Mayra</span>
         </Link>
 
-        <nav style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <nav style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Link to="/" className="btn btn-secondary">
+            Início
+          </Link>
+          <Link to="/presentes" className="btn btn-secondary">
+            Presentes
+          </Link>
           {!user ? (
             <>
               <Link to="/login" className="btn btn-secondary">
