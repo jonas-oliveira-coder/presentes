@@ -101,8 +101,9 @@ giftsRouter.get('/', async (req, res) => {
 });
 
 giftsRouter.get('/:id', async (req, res) => {
+  const id = String(req.params.id);
   const gift = await prisma.gift.findUnique({
-    where: { id: req.params.id },
+    where: { id },
     include: { contributions: { select: { status: true } } },
   });
 
@@ -146,14 +147,15 @@ giftsRouter.patch('/:id', requireAuth, requireAdmin, async (req, res) => {
     return;
   }
 
-  const existing = await prisma.gift.findUnique({ where: { id: req.params.id } });
+  const id = String(req.params.id);
+  const existing = await prisma.gift.findUnique({ where: { id } });
   if (!existing) {
     res.status(404).json({ error: 'Presente não encontrado' });
     return;
   }
 
   const updated = await prisma.gift.update({
-    where: { id: req.params.id },
+    where: { id },
     data: {
       ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
       ...(parsed.data.description !== undefined
@@ -180,8 +182,9 @@ giftsRouter.patch('/:id', requireAuth, requireAdmin, async (req, res) => {
 });
 
 giftsRouter.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
+  const id = String(req.params.id);
   const existing = await prisma.gift.findUnique({
-    where: { id: req.params.id },
+    where: { id },
     include: { contributions: { select: { id: true } } },
   });
 
@@ -192,13 +195,13 @@ giftsRouter.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
 
   if (existing.contributions.length > 0) {
     await prisma.gift.update({
-      where: { id: req.params.id },
+      where: { id },
       data: { isActive: false },
     });
     res.json({ ok: true, archived: true });
     return;
   }
 
-  await prisma.gift.delete({ where: { id: req.params.id } });
+  await prisma.gift.delete({ where: { id } });
   res.json({ ok: true, archived: false });
 });

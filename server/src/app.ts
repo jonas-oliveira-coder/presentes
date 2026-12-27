@@ -1,8 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { authRouter } from './routes/auth.js';
 import { giftsRouter } from './routes/gifts.js';
+import { contributionsRouter } from './routes/contributions.js';
+import { adminRouter } from './routes/admin.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export function createApp() {
   const app = express();
@@ -22,6 +29,18 @@ export function createApp() {
 
   app.use('/api/auth', authRouter);
   app.use('/api/gifts', giftsRouter);
+  app.use('/api/contributions', contributionsRouter);
+  app.use('/api/admin', adminRouter);
+
+  if (process.env.NODE_ENV === 'production') {
+    const clientDist = path.resolve(__dirname, '../../client/dist');
+    if (fs.existsSync(clientDist)) {
+      app.use(express.static(clientDist));
+      app.get(/^(?!\/api).*/, (_req, res) => {
+        res.sendFile(path.join(clientDist, 'index.html'));
+      });
+    }
+  }
 
   return app;
 }

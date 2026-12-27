@@ -1,0 +1,160 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../lib/prisma.js';
+import { requireAuth, type AuthenticatedRequest } from '../lib/auth.js';
+import { generateStaticPixPayload } from '../lib/pix.js';
+
+export const contributionsRouter = Router();
+
+const ACTIVE_STATUSES = ['RESERVED', 'PENDING_PIX', 'CONFIRMED'] as const;
+
+const createContributionSchema = z.object({
+  giftId: z.string().min(1, 'Presente obrigatório'),
+  type: z.enum(['PURCHASE_LINK', 'PIX']),
+  message: z.string().trim().max(300).optional(),
+});
+
+class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+contributionsRouter.get('/me', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const contributions = await prisma.giftContribution.findMany({
+    where: { userId: req.user!.id },
+    include: {
+      gift: {
+        select: {
+          id: true,
+          title: true,
+          priceCents: true,
+          imageUrl: true,
+          productUrl: true,
+          store: true,
+        },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  res.json({ contributions });
+});
+
+contributionsRouter.post('/', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const parsed = createContributionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Dados inválidos' });
+    return;
+  }
+
+  try {
+    const contribution = await prisma.$transaction(async (tx) => {
+      const gift = await tx.gift.findUnique({ where: { id: parsed.data.giftId } });
+      if (!gift || !gift.isActive) {
+        throw new HttpError(404, 'Presente não encontrado ou indisponível');
+      }
+
+      const activeCount = await tx.giftContribution.count({
+        where: {
+          giftId: gift.id,
+          status: { in: [...ACTIVE_STATUSES] },
+        },
+      });
+
+      if (activeCount >= gift.quantity) {
+        throw new HttpError(409, 'Este presente já atingiu o limite de reservas');
+      }
+
+      let pixPayload: string | null = null;
+      if (parsed.data.type === 'PIX') {
+        const pixConfig = await tx.pixConfig.findUnique({ where: { id: 1 } });
+        if (!pixConfig || !pixConfig.pixKey.trim()) {
+          throw new HttpError(
+            400,
+            'Chave Pix ainda não configurada pelos anfitriões',
+          );
+        }
+
+        const txidSuffix = Math.random().toString(36).slice(2, 8).toUpperCase();
+        pixPayload = generateStaticPixPayload({
+          pixKey: pixConfig.pixKey,
+          merchantName: pixConfig.merchantName,
+          merchantCity: pixConfig.merchantCity,
+          amountCents: gift.priceCents,
+          txid: `${pixConfig.txidPrefix}${txidSuffix}`,
+        });
+      }
+
+      return tx.giftContribution.create({
+        data: {
+          giftId: gift.id,
+          userId: req.user!.id,
+          type: parsed.data.type,
+          status: parsed.data.type === 'PIX' ? 'PENDING_PIX' : 'RESERVED',
+          amountCents: gift.priceCents,
+          message: parsed.data.message || null,
+          pixPayload,
+        },
+        include: {
+          gift: {
+            select: {
+              id: true,
+              title: true,
+              priceCents: true,
+              imageUrl: true,
+              productUrl: true,
+              store: true,
+            },
+          },
+        },
+      });
+    });
+
+    res.status(201).json({ contribution });
+  } catch (err) {
+    if (err instanceof HttpError) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    throw err;
+  }
+});
+
+contributionsRouter.post(
+  '/:id/cancel',
+  requireAuth,
+  async (req: AuthenticatedRequest, res) => {
+    const id = String(req.params.id);
+    const existing = await prisma.giftContribution.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      res.status(404).json({ error: 'Contribuição não encontrada' });
+      return;
+    }
+
+    const isOwner = existing.userId === req.user!.id;
+    const isAdmin = req.user!.role === 'ADMIN';
+    if (!isOwner && !isAdmin) {
+      res.status(403).json({ error: 'Você não pode cancelar esta contribuição' });
+      return;
+    }
+
+    if (existing.status === 'CONFIRMED' && !isAdmin) {
+      res.status(400).json({ error: 'Contribuição já confirmada pelo administrador' });
+      return;
+    }
+
+    const updated = await prisma.giftContribution.update({
+      where: { id: existing.id },
+      data: { status: 'CANCELLED' },
+    });
+
+    res.json({ contribution: updated });
+  },
+);
