@@ -65,21 +65,21 @@ jobs:
 
       - name: Sync dist artifacts to VPS
         run: |
-          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" client/dist/ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/casa/client/dist/"
-          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" server/dist/ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/casa/server/dist/"
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" client/dist/ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/presentes/client/dist/"
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" server/dist/ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/presentes/server/dist/"
 
       - name: Update repo, migrate DB and restart systemd service
         run: |
           ssh -i ~/.ssh/deploy_key "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" '
             set -e
-            flock /tmp/casa-deploy.lock bash -c "
-              cd /opt/casa
+            flock /tmp/presentes-deploy.lock bash -c "
+              cd /opt/presentes
               git fetch origin main
               git reset --hard origin/main
               npm ci --omit=dev --ignore-scripts
               ./node_modules/.bin/prisma generate
               ./node_modules/.bin/prisma db push
-              systemctl restart casa
-              systemctl is-active --quiet casa
+              systemctl restart presentes
+              systemctl is-active --quiet presentes
             "
           '

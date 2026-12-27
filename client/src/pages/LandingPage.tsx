@@ -150,7 +150,7 @@ export function LandingPage() {
           flexDirection: 'column',
           alignItems: 'center',
           gap: 12,
-          background: 'linear-gradient(135deg, #ffffff 0%, var(--accent-primary-soft) 100%)',
+          background: 'var(--cta-bg)',
           border: '1px solid var(--frame-line)',
         }}
       >

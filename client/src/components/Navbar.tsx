@@ -1,30 +1,62 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Gift, LogOut, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Gift,
+  LogOut,
+  Menu,
+  Moon,
+  ShieldCheck,
+  Sun,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   async function handleLogout() {
+    setMenuOpen(false);
     await logout();
     navigate('/');
   }
+
+  const themeLabel = theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro';
 
   return (
     <header
       style={{
         position: 'sticky',
         top: 0,
-        zIndex: 20,
-        background: 'rgba(247, 249, 252, 0.94)',
-        backdropFilter: 'blur(10px)',
+        zIndex: 30,
+        background: 'var(--header-bg)',
+        backdropFilter: 'blur(12px)',
         borderBottom: '1px solid var(--border-subtle)',
+        transition: 'background-color var(--duration-normal) var(--ease-out)',
       }}
     >
       <div
-        className="container navbar-inner"
+        className="container"
         style={{
+          position: 'relative',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -46,8 +78,8 @@ export function Navbar() {
         >
           <span
             style={{
-              width: 34,
-              height: 34,
+              width: 36,
+              height: 36,
               borderRadius: 'var(--radius-md)',
               background: 'var(--accent-primary-soft)',
               color: 'var(--accent-primary)',
@@ -57,15 +89,13 @@ export function Navbar() {
               flexShrink: 0,
             }}
           >
-            <Gift size={17} />
+            <Gift size={18} />
           </span>
           <span>Jonas &amp; Mayra</span>
         </Link>
 
-        <nav
-          className="navbar-links"
-          style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
-        >
+        {/* Desktop navigation */}
+        <nav className="navbar-desktop-links" aria-label="Navegação principal">
           <NavLink
             to="/"
             end
@@ -84,11 +114,21 @@ export function Navbar() {
             Presentes
           </NavLink>
 
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={toggleTheme}
+            aria-label={themeLabel}
+            title={themeLabel}
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+
           {!user ? (
             <Link
               to="/login"
               className="btn btn-primary"
-              style={{ minHeight: 36, padding: '0 14px', fontSize: '0.88rem' }}
+              style={{ minHeight: 38, padding: '0 16px', fontSize: '0.88rem' }}
             >
               Entrar
             </Link>
@@ -98,16 +138,13 @@ export function Navbar() {
                 <Link
                   to="/admin"
                   className="btn btn-primary"
-                  style={{ minHeight: 36, padding: '0 12px', fontSize: '0.86rem' }}
+                  style={{ minHeight: 38, padding: '0 14px', fontSize: '0.88rem' }}
                 >
                   <ShieldCheck size={15} />
-                  Admin
+                  Painel Admin
                 </Link>
               ) : (
-                <Link
-                  to="/me"
-                  className="nav-link"
-                >
+                <Link to="/me" className="nav-link">
                   <UserIcon size={15} />
                   Minha área
                 </Link>
@@ -125,6 +162,102 @@ export function Navbar() {
             </>
           )}
         </nav>
+
+        {/* Mobile actions: Theme toggle + Hamburger */}
+        <div className="navbar-mobile-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={toggleTheme}
+            aria-label={themeLabel}
+            title={themeLabel}
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav-drawer"
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+
+        {/* Mobile animated drawer */}
+        {menuOpen && (
+          <nav
+            id="mobile-nav-drawer"
+            className="mobile-drawer"
+            aria-label="Menu móvel"
+          >
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'nav-link-active' : ''}`
+              }
+              style={{ padding: '12px 14px' }}
+            >
+              Início
+            </NavLink>
+            <NavLink
+              to="/presentes"
+              className={({ isActive }) =>
+                `nav-link ${isActive ? 'nav-link-active' : ''}`
+              }
+              style={{ padding: '12px 14px' }}
+            >
+              Lista de Presentes
+            </NavLink>
+
+            {!user ? (
+              <Link
+                to="/login"
+                className="btn btn-primary"
+                style={{ marginTop: 4 }}
+              >
+                Entrar / Criar conta
+              </Link>
+            ) : (
+              <>
+                {user.role === 'ADMIN' ? (
+                  <Link
+                    to="/admin"
+                    className="btn btn-primary"
+                    style={{ marginTop: 4 }}
+                  >
+                    <ShieldCheck size={16} />
+                    Painel Admin
+                  </Link>
+                ) : (
+                  <NavLink
+                    to="/me"
+                    className={({ isActive }) =>
+                      `nav-link ${isActive ? 'nav-link-active' : ''}`
+                    }
+                    style={{ padding: '12px 14px' }}
+                  >
+                    <UserIcon size={16} />
+                    Minha área (Presença &amp; Presentes)
+                  </NavLink>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={handleLogout}
+                  style={{ marginTop: 4 }}
+                >
+                  <LogOut size={16} />
+                  Sair da conta
+                </button>
+              </>
+            )}
+          </nav>
+        )}
       </div>
     </header>
   );
