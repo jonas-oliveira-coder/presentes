@@ -5,5 +5,9 @@ export default defineConfig({
     environment: 'node',
     globals: true,
     fileParallelism: false,
+    env: {
+      DATABASE_URL: 'file:./test.db',
+      JWT_SECRET: 'test-jwt-secret',
+    },
   },
 });
