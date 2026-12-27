@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Gift, LogOut, ShieldCheck, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -17,7 +17,7 @@ export function Navbar() {
         position: 'sticky',
         top: 0,
         zIndex: 20,
-        background: 'rgba(247, 249, 252, 0.92)',
+        background: 'rgba(247, 249, 252, 0.94)',
         backdropFilter: 'blur(10px)',
         borderBottom: '1px solid var(--border-subtle)',
       }}
@@ -28,7 +28,7 @@ export function Navbar() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          minHeight: 68,
+          minHeight: 64,
           gap: 12,
         }}
       >
@@ -40,62 +40,86 @@ export function Navbar() {
             gap: 10,
             fontFamily: 'var(--font-display)',
             fontWeight: 700,
-            fontSize: '1.2rem',
+            fontSize: '1.35rem',
+            letterSpacing: '0.02em',
           }}
         >
           <span
             style={{
-              width: 36,
-              height: 36,
+              width: 34,
+              height: 34,
               borderRadius: 'var(--radius-md)',
               background: 'var(--accent-primary-soft)',
               color: 'var(--accent-primary)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
             }}
           >
-            <Gift size={18} />
+            <Gift size={17} />
           </span>
-          <span>Jonas & Mayra</span>
+          <span>Jonas &amp; Mayra</span>
         </Link>
 
-        <nav style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <Link to="/" className="btn btn-secondary">
+        <nav
+          className="navbar-links"
+          style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
+        >
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              `nav-link ${isActive ? 'nav-link-active' : ''}`
+            }
+          >
             Início
-          </Link>
-          <Link to="/presentes" className="btn btn-secondary">
+          </NavLink>
+          <NavLink
+            to="/presentes"
+            className={({ isActive }) =>
+              `nav-link ${isActive ? 'nav-link-active' : ''}`
+            }
+          >
             Presentes
-          </Link>
+          </NavLink>
+
           {!user ? (
-            <>
-              <Link to="/login" className="btn btn-secondary">
-                Entrar
-              </Link>
-              <Link to="/register" className="btn btn-primary">
-                Criar conta
-              </Link>
-            </>
+            <Link
+              to="/login"
+              className="btn btn-primary"
+              style={{ minHeight: 36, padding: '0 14px', fontSize: '0.88rem' }}
+            >
+              Entrar
+            </Link>
           ) : (
             <>
               {user.role === 'ADMIN' ? (
-                <Link to="/admin" className="btn btn-primary">
-                  <ShieldCheck size={17} />
-                  Painel Admin
+                <Link
+                  to="/admin"
+                  className="btn btn-primary"
+                  style={{ minHeight: 36, padding: '0 12px', fontSize: '0.86rem' }}
+                >
+                  <ShieldCheck size={15} />
+                  Admin
                 </Link>
               ) : (
-                <Link to="/me" className="btn btn-secondary">
-                  <UserIcon size={17} />
-                  Meus Presentes
+                <Link
+                  to="/me"
+                  className="nav-link"
+                >
+                  <UserIcon size={15} />
+                  Minha área
                 </Link>
               )}
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="nav-link"
                 onClick={handleLogout}
                 aria-label="Sair da conta"
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}
               >
-                <LogOut size={17} />
+                <LogOut size={15} />
                 Sair
               </button>
             </>

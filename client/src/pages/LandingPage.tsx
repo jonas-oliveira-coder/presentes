@@ -7,19 +7,16 @@ const GALLERY_PHOTOS = [
   {
     src: '/photos/couple-bible.jpg',
     alt: 'Jonas e Mayra com a Bíblia Sagrada em foco',
-    caption: 'Firmados na Palavra',
     position: 'center 35%',
   },
   {
     src: '/photos/couple-cross.jpg',
     alt: 'Jonas e Mayra abraçados diante da cruz à beira do lago',
-    caption: 'Unidos na fé e no amor',
     position: 'center 25%',
   },
   {
     src: '/photos/couple-boat.jpg',
     alt: 'Jonas e Mayra em um barquinho no lago sorrindo um para o outro',
-    caption: 'Caminhando juntos',
     position: 'center 20%',
   },
 ];
@@ -28,15 +25,15 @@ export function LandingPage() {
   const { user } = useAuth();
 
   return (
-    <main className="container" style={{ padding: '28px 20px 72px' }}>
+    <main className="container" style={{ padding: '24px 20px 68px' }}>
       <section
         className="card invitation-hero animate-enter"
-        style={{ padding: '38px 34px', marginBottom: 36 }}
+        style={{ padding: '38px 34px', marginBottom: 34 }}
       >
         <div className="landing-hero-grid">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <span
-              className="badge"
+              className="badge landing-hero-badge"
               style={{
                 alignSelf: 'flex-start',
                 background: 'var(--accent-primary-soft)',
@@ -50,45 +47,45 @@ export function LandingPage() {
 
             <h1
               style={{
-                fontSize: 'clamp(2.1rem, 4.5vw, 3.1rem)',
-                letterSpacing: '0.03em',
+                fontSize: 'clamp(2.35rem, 5vw, 3.4rem)',
+                letterSpacing: '0.08em',
                 fontWeight: 600,
               }}
             >
               JONAS &amp; MAYRA
             </h1>
 
-            <blockquote
+            <p
               style={{
                 margin: 0,
-                padding: '12px 16px',
-                borderLeft: '3px solid var(--accent-primary)',
-                background: 'rgba(230, 238, 248, 0.55)',
-                borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
-                color: 'var(--text-primary)',
+                color: 'var(--accent-primary)',
+                fontFamily: 'var(--font-display)',
                 fontStyle: 'italic',
-                fontSize: '0.98rem',
+                fontSize: '1.18rem',
+                lineHeight: 1.45,
               }}
             >
               “Assim, já não são dois, mas uma só carne. Portanto, o que Deus uniu, ninguém
               separe.”
-              <footer
+              <span
                 style={{
+                  display: 'block',
                   marginTop: 4,
                   fontStyle: 'normal',
+                  fontFamily: 'var(--font-sans)',
                   fontWeight: 700,
-                  fontSize: '0.84rem',
-                  color: 'var(--accent-primary)',
+                  fontSize: '0.82rem',
+                  letterSpacing: '0.04em',
                 }}
               >
-                — Mateus 19:6
-              </footer>
-            </blockquote>
+                MATEUS 19:6
+              </span>
+            </p>
 
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.98rem' }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.96rem' }}>
               Preparamos este espaço com muito carinho para compartilhar esse momento com
-              você. Aqui você pode confirmar sua presença e escolher um presente da nossa
-              lista ou enviar via Pix.
+              você. Confirme sua presença e escolha um presente da nossa lista ou envie via
+              Pix.
             </p>
 
             <div
@@ -111,7 +108,7 @@ export function LandingPage() {
           </div>
 
           <div
-            className="photo-frame"
+            className="photo-frame landing-hero-photo"
             style={{ aspectRatio: '4 / 5', maxHeight: 460, width: '100%' }}
           >
             <img
@@ -123,30 +120,13 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section aria-labelledby="gallery-heading" style={{ marginBottom: 40 }}>
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <h2 id="gallery-heading" style={{ fontSize: '1.75rem' }}>
-            Um pouco do nosso ensaio
-          </h2>
-          <p style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
-            Momentos especiais que celebram o início da nossa família.
-          </p>
-        </div>
-
+      <section aria-label="Galeria do casal" style={{ marginBottom: 38 }}>
         <div className="gallery-grid">
           {GALLERY_PHOTOS.map((photo, idx) => (
-            <figure
+            <div
               key={photo.src}
               className="photo-frame animate-stagger"
-              style={
-                {
-                  margin: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                  '--index': idx,
-                } as CSSProperties
-              }
+              style={{ '--index': idx } as CSSProperties}
             >
               <div style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: 10 }}>
                 <img
@@ -156,18 +136,7 @@ export function LandingPage() {
                   style={{ objectPosition: photo.position }}
                 />
               </div>
-              <figcaption
-                style={{
-                  textAlign: 'center',
-                  fontSize: '0.9rem',
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                  paddingBottom: 4,
-                }}
-              >
-                {photo.caption}
-              </figcaption>
-            </figure>
+            </div>
           ))}
         </div>
       </section>
@@ -175,7 +144,7 @@ export function LandingPage() {
       <section
         className="card animate-enter"
         style={{
-          padding: '30px 24px',
+          padding: '28px 22px',
           textAlign: 'center',
           display: 'flex',
           flexDirection: 'column',
@@ -186,8 +155,8 @@ export function LandingPage() {
         }}
       >
         <Heart size={24} color="var(--accent-primary)" />
-        <h2 style={{ fontSize: '1.45rem' }}>Sua presença é o nosso maior presente</h2>
-        <p style={{ maxWidth: 540, color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
+        <h2 style={{ fontSize: '1.55rem' }}>Sua presença é o nosso maior presente</h2>
+        <p style={{ maxWidth: 520, color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
           Confirme se você poderá estar conosco e, se desejar nos abençoar com um mimo para
           a casa nova, explore nossa lista de presentes.
         </p>
