@@ -2,6 +2,17 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 
+export const FIXED_CATEGORIES = [
+  'Cozinha',
+  'Banheiro',
+  'Quarto',
+  'Sala',
+  'Lavanderia',
+  'Eletrodomésticos',
+  'Móveis',
+  'Casa',
+] as const;
+
 export async function seedDatabase(prisma: PrismaClient): Promise<void> {
   const admins = [
     {
@@ -41,6 +52,14 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       txidPrefix: 'CASA',
     },
   });
+
+  for (const name of FIXED_CATEGORIES) {
+    await prisma.category.upsert({
+      where: { name },
+      update: { isFixed: true },
+      create: { name, isFixed: true },
+    });
+  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

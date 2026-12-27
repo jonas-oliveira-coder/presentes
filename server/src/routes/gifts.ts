@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { fetchProductPreview } from '../lib/productMetadata.js';
 import {
   AUTH_COOKIE_NAME,
   requireAdmin,
@@ -113,6 +114,34 @@ giftsRouter.get('/:id', async (req, res) => {
   }
 
   res.json({ gift: withAvailability(gift) });
+});
+
+const previewBodySchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .url('URL do produto inválida')
+    .refine(
+      (u) => u.startsWith('http://') || u.startsWith('https://'),
+      'URL deve começar com http:// ou https://',
+    ),
+});
+
+giftsRouter.post('/preview', requireAuth, requireAdmin, async (req, res) => {
+  const parsed = previewBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'URL inválida' });
+    return;
+  }
+
+  try {
+    const preview = await fetchProductPreview(parsed.data.url);
+    res.json(preview);
+  } catch (err) {
+    res.status(400).json({
+      error: err instanceof Error ? err.message : 'URL não permitida',
+    });
+  }
 });
 
 giftsRouter.post('/', requireAuth, requireAdmin, async (req, res) => {

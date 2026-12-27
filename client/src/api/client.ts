@@ -114,6 +114,20 @@ export interface PixConfig {
   txidPrefix: string;
 }
 
+export interface CategoryItem {
+  id: string;
+  name: string;
+  isFixed: boolean;
+}
+
+export interface ProductPreview {
+  title: string | null;
+  imageUrl: string | null;
+  priceCents: number | null;
+  store: StoreType;
+  warning?: string;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -193,6 +207,23 @@ export const api = {
       }),
     remove: (id: string) =>
       request<{ ok: boolean; archived: boolean }>(`/api/gifts/${id}`, {
+        method: 'DELETE',
+      }),
+    preview: (url: string) =>
+      request<ProductPreview>('/api/gifts/preview', {
+        method: 'POST',
+        body: JSON.stringify({ url }),
+      }),
+  },
+  categories: {
+    list: () => request<{ categories: CategoryItem[] }>('/api/categories'),
+    create: (name: string) =>
+      request<{ category: CategoryItem }>('/api/categories', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      }),
+    remove: (id: string) =>
+      request<{ ok: boolean }>(`/api/categories/${id}`, {
         method: 'DELETE',
       }),
   },

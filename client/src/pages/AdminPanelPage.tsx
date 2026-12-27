@@ -18,6 +18,7 @@ import {
   type AdminRsvpItem,
   type AdminRsvpSummary,
   type AdminUserItem,
+  type CategoryItem,
   type Gift,
   type GiftContribution,
   type PixConfig,
@@ -49,6 +50,10 @@ export function AdminPanelPage() {
     declined: 0,
   });
   const [users, setUsers] = useState<AdminUserItem[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [fetchingPreview, setFetchingPreview] = useState(false);
   const [userSearch, setUserSearch] = useState('');
   const [resetTargetId, setResetTargetId] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
@@ -70,12 +75,13 @@ export function AdminPanelPage() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [giftsRes, contribRes, rsvpRes, usersRes, pixRes] = await Promise.all([
+      const [giftsRes, contribRes, rsvpRes, usersRes, pixRes, catRes] = await Promise.all([
         api.gifts.list({ includeInactive: true }),
         api.admin.listContributions(),
         api.admin.listRsvps(),
         api.admin.listUsers(),
         api.admin.getPixConfig(),
+        api.categories.list(),
       ]);
       setGifts(giftsRes.gifts);
       setContributions(contribRes.contributions);
@@ -83,6 +89,7 @@ export function AdminPanelPage() {
       setRsvpSummary(rsvpRes.summary);
       setUsers(usersRes.users);
       setPixConfig(pixRes.pixConfig);
+      setCategories(catRes.categories);
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -109,6 +116,81 @@ export function AdminPanelPage() {
     });
     setTab('GIFTS');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleFetchPreview() {
+    if (!form.productUrl.trim()) {
+      setFeedback({ type: 'error', text: 'Cole o link do produto antes de buscar os dados.' });
+      return;
+    }
+    setFeedback(null);
+    setFetchingPreview(true);
+    try {
+      const preview = await api.gifts.preview(form.productUrl.trim());
+      setForm((prev) => ({
+        ...prev,
+        store: preview.store || prev.store,
+        title: preview.title || prev.title,
+        imageUrl: preview.imageUrl || prev.imageUrl,
+        priceReais:
+          preview.priceCents !== null
+            ? (preview.priceCents / 100).toFixed(2).replace('.', ',')
+            : prev.priceReais,
+      }));
+      if (preview.warning) {
+        setFeedback({ type: 'success', text: preview.warning });
+      } else {
+        setFeedback({ type: 'success', text: 'Nome, foto e preço importados do link!' });
+      }
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof ApiError ? err.message : 'Não foi possível ler os dados do link.',
+      });
+    } finally {
+      setFetchingPreview(false);
+    }
+  }
+
+  async function handleCreateCategory() {
+    const name = newCategoryName.trim();
+    if (name.length < 2) {
+      setFeedback({ type: 'error', text: 'Informe um nome com pelo menos 2 caracteres.' });
+      return;
+    }
+    setFeedback(null);
+    setCreatingCategory(true);
+    try {
+      const res = await api.categories.create(name);
+      setCategories((prev) => [...prev, res.category]);
+      setForm((prev) => ({ ...prev, category: res.category.name }));
+      setNewCategoryName('');
+      setFeedback({ type: 'success', text: `Categoria "${res.category.name}" criada!` });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof ApiError ? err.message : 'Erro ao criar categoria',
+      });
+    } finally {
+      setCreatingCategory(false);
+    }
+  }
+
+  async function handleDeleteCategory(cat: CategoryItem) {
+    setFeedback(null);
+    try {
+      await api.categories.remove(cat.id);
+      setCategories((prev) => prev.filter((c) => c.id !== cat.id));
+      if (form.category === cat.name) {
+        setForm((prev) => ({ ...prev, category: 'Casa' }));
+      }
+      setFeedback({ type: 'success', text: `Categoria "${cat.name}" removida.` });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof ApiError ? err.message : 'Erro ao remover categoria',
+      });
+    }
   }
 
   async function handleSaveGift(e: FormEvent) {
@@ -366,13 +448,21 @@ export function AdminPanelPage() {
 
               <div className="field">
                 <label htmlFor="gift-category">Categoria / Ambiente</label>
-                <input
+                <select
                   id="gift-category"
-                  className="input"
-                  required
+                  className="select"
                   value={form.category}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
-                />
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.name}>
+                      {cat.name}
+                    </option>
+                  ))}
+                  {!categories.some((c) => c.name === form.category) && form.category && (
+                    <option value={form.category}>{form.category}</option>
+                  )}
+                </select>
               </div>
 
               <div className="field">
@@ -404,15 +494,110 @@ export function AdminPanelPage() {
 
             <div className="field">
               <label htmlFor="gift-url">Link de afiliado (Shopee / Mercado Livre)</label>
-              <input
-                id="gift-url"
-                type="url"
-                className="input"
-                required
-                placeholder="https://shope.ee/... ou https://mercadolivre.com/..."
-                value={form.productUrl}
-                onChange={(e) => setForm({ ...form, productUrl: e.target.value })}
-              />
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <input
+                  id="gift-url"
+                  type="url"
+                  className="input"
+                  style={{ flex: '1 1 260px' }}
+                  required
+                  placeholder="https://s.shopee.com.br/... ou https://meli.la/..."
+                  value={form.productUrl}
+                  onChange={(e) => setForm({ ...form, productUrl: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={fetchingPreview}
+                  onClick={() => void handleFetchPreview()}
+                >
+                  <Search size={16} />
+                  {fetchingPreview ? 'Buscando...' : 'Importar foto e dados'}
+                </button>
+              </div>
+            </div>
+
+            {form.imageUrl && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <img
+                  src={form.imageUrl}
+                  alt="Prévia do produto"
+                  style={{
+                    width: 64,
+                    height: 64,
+                    objectFit: 'cover',
+                    borderRadius: 10,
+                    border: '1px solid var(--border)',
+                  }}
+                />
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                  Prévia da foto importada
+                </span>
+              </div>
+            )}
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: 'var(--bg-muted)',
+              }}
+            >
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  className="input"
+                  style={{ flex: '1 1 200px' }}
+                  placeholder="Nova categoria (ex: Área Gourmet)"
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={creatingCategory}
+                  onClick={() => void handleCreateCategory()}
+                >
+                  <Plus size={16} />
+                  {creatingCategory ? 'Criando...' : 'Criar categoria'}
+                </button>
+              </div>
+              {categories.some((c) => !c.isFixed) && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    Personalizadas:
+                  </span>
+                  {categories
+                    .filter((c) => !c.isFixed)
+                    .map((cat) => (
+                      <span
+                        key={cat.id}
+                        className="badge badge-other"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        {cat.name}
+                        <button
+                          type="button"
+                          aria-label={`Remover categoria ${cat.name}`}
+                          onClick={() => void handleDeleteCategory(cat)}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'inherit',
+                            cursor: 'pointer',
+                            padding: 0,
+                            display: 'inline-flex',
+                          }}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </span>
+                    ))}
+                </div>
+              )}
             </div>
 
             <div className="field">

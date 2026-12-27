@@ -36,6 +36,7 @@ export function HomePage() {
   const navigate = useNavigate();
 
   const [gifts, setGifts] = useState<Gift[]>([]);
+  const [serverCategories, setServerCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,11 +69,18 @@ export function HomePage() {
     void loadGifts();
   }, [loadGifts]);
 
+  useEffect(() => {
+    api.categories
+      .list()
+      .then((res) => setServerCategories(res.categories.map((c) => c.name)))
+      .catch(() => {});
+  }, []);
+
   const categories = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(serverCategories);
     gifts.forEach((g) => set.add(g.category));
     return ['ALL', ...Array.from(set)];
-  }, [gifts]);
+  }, [gifts, serverCategories]);
 
   function handleSelectGift(gift: Gift) {
     if (!user) {
