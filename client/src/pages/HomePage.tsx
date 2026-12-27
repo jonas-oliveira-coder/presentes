@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Search, Sparkles } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { CalendarCheck, Search, Sparkles } from 'lucide-react';
 import { api, type Gift } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { GiftCard } from '../components/GiftCard';
@@ -135,6 +135,17 @@ export function HomePage() {
           Escolha um presente da nossa curadoria na Shopee ou Mercado Livre, ou envie o
           valor exato via Pix com QR Code na hora.
         </p>
+
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
+          <Link
+            to={user ? '/me' : '/login'}
+            state={user ? undefined : { from: '/me' }}
+            className="btn btn-primary"
+          >
+            <CalendarCheck size={17} />
+            Confirmar minha presença
+          </Link>
+        </div>
       </section>
 
       <section

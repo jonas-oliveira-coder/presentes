@@ -8,6 +8,7 @@ import { authRouter } from './routes/auth.js';
 import { giftsRouter } from './routes/gifts.js';
 import { contributionsRouter } from './routes/contributions.js';
 import { adminRouter } from './routes/admin.js';
+import { rsvpRouter } from './routes/rsvp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -32,6 +33,7 @@ export function createApp() {
   app.use('/api/gifts', giftsRouter);
   app.use('/api/contributions', contributionsRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/rsvp', rsvpRouter);
 
   if (process.env.NODE_ENV === 'production') {
     const clientDist = path.resolve(__dirname, '../../client/dist');

@@ -1,16 +1,30 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, Edit3, Plus, Trash2, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Edit3,
+  KeyRound,
+  Plus,
+  Search,
+  Trash2,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import {
   api,
   ApiError,
+  CONTRIBUTION_STATUS_META,
+  CONTRIBUTION_TYPE_LABEL,
   formatCurrencyBRL,
+  type AdminRsvpItem,
+  type AdminRsvpSummary,
+  type AdminUserItem,
   type Gift,
   type GiftContribution,
   type PixConfig,
   type StoreType,
 } from '../api/client';
 
-type AdminTab = 'GIFTS' | 'CONTRIBUTIONS' | 'PIX';
+type AdminTab = 'GIFTS' | 'CONTRIBUTIONS' | 'RSVPS' | 'USERS' | 'PIX';
 
 const EMPTY_GIFT_FORM = {
   title: '',
@@ -27,10 +41,22 @@ export function AdminPanelPage() {
   const [tab, setTab] = useState<AdminTab>('GIFTS');
   const [gifts, setGifts] = useState<Gift[]>([]);
   const [contributions, setContributions] = useState<GiftContribution[]>([]);
+  const [rsvps, setRsvps] = useState<AdminRsvpItem[]>([]);
+  const [rsvpSummary, setRsvpSummary] = useState<AdminRsvpSummary>({
+    confirmedGuests: 0,
+    totalCompanions: 0,
+    totalPeople: 0,
+    declined: 0,
+  });
+  const [users, setUsers] = useState<AdminUserItem[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [resetTargetId, setResetTargetId] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+
   const [pixConfig, setPixConfig] = useState<PixConfig>({
     id: 1,
     pixKey: '',
-    merchantName: 'Jonas e May',
+    merchantName: 'Jonas e Mayra',
     merchantCity: 'Brasil',
     txidPrefix: 'CASA',
   });
@@ -44,18 +70,23 @@ export function AdminPanelPage() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [giftsRes, contribRes, pixRes] = await Promise.all([
+      const [giftsRes, contribRes, rsvpRes, usersRes, pixRes] = await Promise.all([
         api.gifts.list({ includeInactive: true }),
         api.admin.listContributions(),
+        api.admin.listRsvps(),
+        api.admin.listUsers(),
         api.admin.getPixConfig(),
       ]);
       setGifts(giftsRes.gifts);
       setContributions(contribRes.contributions);
+      setRsvps(rsvpRes.rsvps);
+      setRsvpSummary(rsvpRes.summary);
+      setUsers(usersRes.users);
       setPixConfig(pixRes.pixConfig);
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err instanceof ApiError ? err.message : 'Erro ao carregar dados admin',
+        text: err instanceof ApiError ? err.message : 'Erro ao carregar dados administrativos',
       });
     }
   }, []);
@@ -145,7 +176,7 @@ export function AdminPanelPage() {
     setFeedback(null);
     try {
       await api.admin.confirmContribution(id);
-      setFeedback({ type: 'success', text: 'Presente confirmado!' });
+      setFeedback({ type: 'success', text: 'Recebimento confirmado!' });
       await loadAll();
     } catch (err) {
       setFeedback({
@@ -166,6 +197,28 @@ export function AdminPanelPage() {
         type: 'error',
         text: err instanceof ApiError ? err.message : 'Erro ao cancelar',
       });
+    }
+  }
+
+  async function handleResetUserPassword(e: FormEvent, userId: string) {
+    e.preventDefault();
+    setFeedback(null);
+    setSaving(true);
+    try {
+      await api.admin.resetUserPassword(userId, newPassword);
+      setFeedback({
+        type: 'success',
+        text: 'Senha redefinida com sucesso! Já pode repassar a nova senha ao convidado.',
+      });
+      setResetTargetId(null);
+      setNewPassword('');
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof ApiError ? err.message : 'Erro ao redefinir senha',
+      });
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -193,13 +246,18 @@ export function AdminPanelPage() {
   }
 
   const pendingCount = contributions.filter((c) => c.status === 'PENDING_PIX').length;
+  const filteredUsers = users.filter((u) => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return true;
+    return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+  });
 
   return (
     <main className="container" style={{ padding: '32px 20px 64px', maxWidth: 980 }}>
       <div style={{ marginBottom: 22 }}>
         <h1 style={{ fontSize: '1.9rem' }}>Painel Administrativo — Jonas & Mayra</h1>
         <p style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
-          Gerencie os presentes com links de afiliado, configure a chave Pix e confirme recebimentos.
+          Gerencie presentes, presenças confirmadas, contas de convidados e chave Pix.
         </p>
       </div>
 
@@ -217,6 +275,21 @@ export function AdminPanelPage() {
           onClick={() => setTab('CONTRIBUTIONS')}
         >
           Pix & Reservas {pendingCount > 0 ? `(${pendingCount} pendentes)` : ''}
+        </button>
+        <button
+          type="button"
+          className={`btn ${tab === 'RSVPS' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setTab('RSVPS')}
+        >
+          Presenças ({rsvpSummary.totalPeople})
+        </button>
+        <button
+          type="button"
+          className={`btn ${tab === 'USERS' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setTab('USERS')}
+        >
+          <Users size={16} />
+          Usuários ({users.length})
         </button>
         <button
           type="button"
@@ -434,12 +507,198 @@ export function AdminPanelPage() {
               Nenhuma reserva ou Pix registrado ainda.
             </div>
           ) : (
-            contributions.map((c) => (
+            contributions.map((c) => {
+              const statusMeta = CONTRIBUTION_STATUS_META[c.status];
+              return (
+                <div
+                  key={c.id}
+                  className="card"
+                  style={{
+                    padding: 16,
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 12,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <strong>{c.gift.title}</strong>
+                      <span className={statusMeta.badgeClass}>{statusMeta.label}</span>
+                    </div>
+                    <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+                      Convidado: {c.user?.name} ({c.user?.email}) •{' '}
+                      <strong>{formatCurrencyBRL(c.amountCents)}</strong> •{' '}
+                      {CONTRIBUTION_TYPE_LABEL[c.type]}
+                    </p>
+                    {c.message && (
+                      <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                        Recado: “{c.message}”
+                      </p>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {c.status !== 'CONFIRMED' && c.status !== 'CANCELLED' && (
+                      <button
+                        type="button"
+                        className="btn btn-pix"
+                        onClick={() => handleConfirmContribution(c.id)}
+                      >
+                        <CheckCircle2 size={15} />
+                        Confirmar recebimento
+                      </button>
+                    )}
+                    {c.status !== 'CANCELLED' && (
+                      <button
+                        type="button"
+                        className="btn btn-danger"
+                        onClick={() => handleCancelContribution(c.id)}
+                      >
+                        <XCircle size={15} />
+                        Cancelar
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {tab === 'RSVPS' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: 12,
+            }}
+          >
+            <div className="card" style={{ padding: 16 }}>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                Total de pessoas confirmadas
+              </span>
+              <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--accent-primary)' }}>
+                {rsvpSummary.totalPeople}
+              </div>
+            </div>
+            <div className="card" style={{ padding: 16 }}>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                Convidados que vão
+              </span>
+              <div style={{ fontSize: '1.75rem', fontWeight: 700 }}>
+                {rsvpSummary.confirmedGuests}
+              </div>
+            </div>
+            <div className="card" style={{ padding: 16 }}>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                Acompanhantes
+              </span>
+              <div style={{ fontSize: '1.75rem', fontWeight: 700 }}>
+                {rsvpSummary.totalCompanions}
+              </div>
+            </div>
+            <div className="card" style={{ padding: 16 }}>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                Não poderão ir
+              </span>
+              <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--danger)' }}>
+                {rsvpSummary.declined}
+              </div>
+            </div>
+          </div>
+
+          {rsvps.length === 0 ? (
+            <div className="card" style={{ padding: 28, textAlign: 'center' }}>
+              Nenhum convidado respondeu à lista de presença ainda.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {rsvps.map((r) => (
+                <div
+                  key={r.id}
+                  className="card"
+                  style={{
+                    padding: 16,
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 10,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <strong>{r.user.name}</strong>
+                      <span
+                        className={
+                          r.status === 'GOING' ? 'badge badge-success' : 'badge badge-danger'
+                        }
+                      >
+                        {r.status === 'GOING'
+                          ? `Confirmado (+${r.companions} ${r.companions === 1 ? 'acompanhante' : 'acompanhantes'})`
+                          : 'Não poderá comparecer'}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+                      {r.user.email}
+                      {r.note ? ` • Observação: “${r.note}”` : ''}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'USERS' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="card" style={{ padding: 16 }}>
+            <div className="field">
+              <label htmlFor="user-search">
+                Buscar usuário por nome ou e-mail (para redefinir senha esquecida)
+              </label>
+              <div style={{ position: 'relative' }}>
+                <Search
+                  size={16}
+                  color="var(--text-muted)"
+                  style={{
+                    position: 'absolute',
+                    left: 12,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                  }}
+                />
+                <input
+                  id="user-search"
+                  type="search"
+                  className="input"
+                  placeholder="Digite o e-mail ou nome do convidado..."
+                  style={{ paddingLeft: 36 }}
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {filteredUsers.map((u) => (
+            <div
+              key={u.id}
+              className="card"
+              style={{
+                padding: 16,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+              }}
+            >
               <div
-                key={c.id}
-                className="card"
                 style={{
-                  padding: 16,
                   display: 'flex',
                   flexWrap: 'wrap',
                   justifyContent: 'space-between',
@@ -448,44 +707,74 @@ export function AdminPanelPage() {
                 }}
               >
                 <div>
-                  <strong>{c.gift.title}</strong>
-                  <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: 4 }}>
-                    Convidado: {c.user?.name} ({c.user?.email}) •{' '}
-                    <strong>{formatCurrencyBRL(c.amountCents)}</strong> • {c.type} • Status:{' '}
-                    <strong>{c.status}</strong>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <strong>{u.name}</strong>
+                    <span
+                      className={
+                        u.role === 'ADMIN' ? 'badge badge-shopee' : 'badge badge-other'
+                      }
+                    >
+                      {u.role === 'ADMIN' ? 'Administrador' : 'Convidado'}
+                    </span>
+                    {u.rsvpStatus === 'GOING' && (
+                      <span className="badge badge-success">Presença confirmada</span>
+                    )}
+                  </div>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+                    {u.email} • {u.contributionsCount}{' '}
+                    {u.contributionsCount === 1 ? 'presente' : 'presentes'}
                   </p>
-                  {c.message && (
-                    <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: 4 }}>
-                      Recado: “{c.message}”
-                    </p>
-                  )}
                 </div>
 
-                <div style={{ display: 'flex', gap: 8 }}>
-                  {c.status !== 'CONFIRMED' && c.status !== 'CANCELLED' && (
-                    <button
-                      type="button"
-                      className="btn btn-pix"
-                      onClick={() => handleConfirmContribution(c.id)}
-                    >
-                      <CheckCircle2 size={15} />
-                      Confirmar recebimento
-                    </button>
-                  )}
-                  {c.status !== 'CANCELLED' && (
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      onClick={() => handleCancelContribution(c.id)}
-                    >
-                      <XCircle size={15} />
-                      Cancelar
-                    </button>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setResetTargetId(resetTargetId === u.id ? null : u.id);
+                    setNewPassword('');
+                  }}
+                >
+                  <KeyRound size={15} />
+                  Redefinir senha
+                </button>
               </div>
-            ))
-          )}
+
+              {resetTargetId === u.id && (
+                <form
+                  onSubmit={(e) => handleResetUserPassword(e, u.id)}
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                    alignItems: 'center',
+                    paddingTop: 10,
+                    borderTop: '1px solid var(--border-subtle)',
+                  }}
+                >
+                  <input
+                    type="text"
+                    className="input"
+                    style={{ maxWidth: 280 }}
+                    placeholder="Nova senha (mín. 6 caracteres)"
+                    required
+                    minLength={6}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                  <button type="submit" className="btn btn-primary" disabled={saving}>
+                    {saving ? 'Salvando...' : 'Salvar nova senha'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setResetTargetId(null)}
+                  >
+                    Cancelar
+                  </button>
+                </form>
+              )}
+            </div>
+          ))}
         </div>
       )}
 
@@ -502,7 +791,7 @@ export function AdminPanelPage() {
           </p>
 
           <div className="field">
-            <label htmlFor="pix-key">Chave Pix (CPF, telefone, email ou aleatória)</label>
+            <label htmlFor="pix-key">Chave Pix (CPF, telefone, e-mail ou aleatória)</label>
             <input
               id="pix-key"
               className="input"
@@ -537,7 +826,7 @@ export function AdminPanelPage() {
           </div>
 
           <div className="field">
-            <label htmlFor="pix-txid">Prefixo do identificador (txid)</label>
+            <label htmlFor="pix-txid">Prefixo do identificador (código Pix)</label>
             <input
               id="pix-txid"
               className="input"

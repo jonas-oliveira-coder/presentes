@@ -1,22 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { Check, Copy, ExternalLink, XCircle } from 'lucide-react';
+import { CalendarCheck, Check, Copy, ExternalLink, XCircle } from 'lucide-react';
 import {
   api,
   ApiError,
+  CONTRIBUTION_STATUS_META,
   formatCurrencyBRL,
-  type ContributionStatus,
   type GiftContribution,
+  type RsvpStatus,
 } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-
-const STATUS_META: Record<ContributionStatus, { label: string; badgeClass: string }> = {
-  RESERVED: { label: 'Reservado (Compra na loja)', badgeClass: 'badge badge-warning' },
-  PENDING_PIX: { label: 'Pix aguardando confirmação', badgeClass: 'badge badge-warning' },
-  CONFIRMED: { label: 'Confirmado pelo casal', badgeClass: 'badge badge-success' },
-  CANCELLED: { label: 'Cancelado', badgeClass: 'badge badge-danger' },
-};
 
 export function GuestPanelPage() {
   const { user } = useAuth();
@@ -26,14 +20,30 @@ export function GuestPanelPage() {
   const [pixModalItem, setPixModalItem] = useState<GiftContribution | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const [rsvpStatus, setRsvpStatus] = useState<RsvpStatus>('GOING');
+  const [companions, setCompanions] = useState(0);
+  const [rsvpNote, setRsvpNote] = useState('');
+  const [rsvpSaved, setRsvpSaved] = useState(false);
+  const [rsvpSaving, setRsvpSaving] = useState(false);
+  const [hasRsvp, setHasRsvp] = useState(false);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.contributions.mine();
-      setContributions(res.contributions);
+      const [contribRes, rsvpRes] = await Promise.all([
+        api.contributions.mine(),
+        api.rsvp.getMine(),
+      ]);
+      setContributions(contribRes.contributions);
+      if (rsvpRes.rsvp) {
+        setHasRsvp(true);
+        setRsvpStatus(rsvpRes.rsvp.status);
+        setCompanions(rsvpRes.rsvp.companions);
+        setRsvpNote(rsvpRes.rsvp.note || '');
+      }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Erro ao carregar seus presentes');
+      setError(err instanceof ApiError ? err.message : 'Erro ao carregar seus dados');
     } finally {
       setLoading(false);
     }
@@ -42,6 +52,27 @@ export function GuestPanelPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function handleSaveRsvp(e: FormEvent) {
+    e.preventDefault();
+    setRsvpSaving(true);
+    setRsvpSaved(false);
+    setError(null);
+    try {
+      const res = await api.rsvp.upsert({
+        status: rsvpStatus,
+        companions: rsvpStatus === 'GOING' ? companions : 0,
+        note: rsvpNote.trim() || undefined,
+      });
+      setHasRsvp(true);
+      setCompanions(res.rsvp.companions);
+      setRsvpSaved(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Erro ao salvar presença');
+    } finally {
+      setRsvpSaving(false);
+    }
+  }
 
   async function handleCancel(id: string) {
     try {
@@ -73,7 +104,7 @@ export function GuestPanelPage() {
         <div>
           <h1 style={{ fontSize: '1.9rem' }}>Olá, {user?.name}</h1>
           <p style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
-            Aqui estão os presentes que você reservou ou enviou via Pix.
+            Confirme sua presença e acompanhe seus presentes ou Pix enviados.
           </p>
         </div>
         <Link to="/" className="btn btn-primary">
@@ -87,13 +118,97 @@ export function GuestPanelPage() {
         </div>
       )}
 
+      <section
+        className="card animate-enter"
+        style={{
+          padding: 22,
+          marginBottom: 26,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <CalendarCheck size={20} color="var(--accent-primary)" />
+            <h2 style={{ fontSize: '1.25rem' }}>Confirmação de Presença</h2>
+          </div>
+          {hasRsvp && (
+            <span className={rsvpStatus === 'GOING' ? 'badge badge-success' : 'badge badge-danger'}>
+              {rsvpStatus === 'GOING'
+                ? `Presença confirmada (${1 + companions} ${1 + companions === 1 ? 'pessoa' : 'pessoas'})`
+                : 'Não poderei comparecer'}
+            </span>
+          )}
+        </div>
+
+        <form onSubmit={handleSaveRsvp} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <button
+              type="button"
+              className={`btn ${rsvpStatus === 'GOING' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setRsvpStatus('GOING')}
+            >
+              Sim, estarei lá!
+            </button>
+            <button
+              type="button"
+              className={`btn ${rsvpStatus === 'NOT_GOING' ? 'btn-danger' : 'btn-secondary'}`}
+              onClick={() => setRsvpStatus('NOT_GOING')}
+            >
+              Não poderei ir
+            </button>
+          </div>
+
+          {rsvpStatus === 'GOING' && (
+            <div className="field" style={{ maxWidth: 260 }}>
+              <label htmlFor="rsvp-companions">Quantos acompanhantes vão com você?</label>
+              <input
+                id="rsvp-companions"
+                type="number"
+                min={0}
+                max={10}
+                className="input"
+                value={companions}
+                onChange={(e) => setCompanions(Math.max(0, Math.min(10, Number(e.target.value) || 0)))}
+              />
+            </div>
+          )}
+
+          <div className="field">
+            <label htmlFor="rsvp-note">Observação ou restrição alimentar (opcional)</label>
+            <input
+              id="rsvp-note"
+              className="input"
+              placeholder="Ex: Levarei minha filha, sou vegetariano..."
+              value={rsvpNote}
+              onChange={(e) => setRsvpNote(e.target.value)}
+            />
+          </div>
+
+          {rsvpSaved && (
+            <div className="alert-success">
+              Sua resposta de presença foi salva com sucesso!
+            </div>
+          )}
+
+          <div>
+            <button type="submit" className="btn btn-primary" disabled={rsvpSaving}>
+              {rsvpSaving ? 'Salvando...' : hasRsvp ? 'Atualizar presença' : 'Confirmar presença'}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <h2 style={{ fontSize: '1.35rem', marginBottom: 14 }}>Meus Presentes</h2>
+
       {loading ? (
         <p style={{ color: 'var(--text-muted)' }}>Carregando...</p>
       ) : contributions.length === 0 ? (
         <div className="card" style={{ padding: 32, textAlign: 'center' }}>
-          <h2 style={{ fontSize: '1.2rem', marginBottom: 8 }}>
+          <h3 style={{ fontSize: '1.15rem', marginBottom: 8 }}>
             Você ainda não escolheu nenhum presente
-          </h2>
+          </h3>
           <p style={{ color: 'var(--text-secondary)', marginBottom: 18 }}>
             Explore a lista do Jonas e da Mayra para escolher um item ou enviar um Pix.
           </p>
@@ -104,7 +219,7 @@ export function GuestPanelPage() {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {contributions.map((item) => {
-            const meta = STATUS_META[item.status];
+            const meta = CONTRIBUTION_STATUS_META[item.status];
             const canCancel =
               item.status === 'RESERVED' || item.status === 'PENDING_PIX';
 
@@ -123,7 +238,7 @@ export function GuestPanelPage() {
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    <h2 style={{ fontSize: '1.15rem' }}>{item.gift.title}</h2>
+                    <h3 style={{ fontSize: '1.15rem' }}>{item.gift.title}</h3>
                     <span className={meta.badgeClass}>{meta.label}</span>
                   </div>
                   <p style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>
@@ -184,11 +299,13 @@ export function GuestPanelPage() {
         <div
           role="dialog"
           aria-modal="true"
+          className="modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 50,
-            background: 'rgba(31, 27, 24, 0.52)',
+            background: 'rgba(20, 40, 75, 0.52)',
+            backdropFilter: 'blur(3px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -196,7 +313,7 @@ export function GuestPanelPage() {
           }}
         >
           <div
-            className="card"
+            className="card modal-panel"
             style={{
               width: '100%',
               maxWidth: 420,

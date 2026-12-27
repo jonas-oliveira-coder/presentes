@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
-import { requireAdmin, requireAuth } from '../lib/auth.js';
+import { hashPassword, requireAdmin, requireAuth } from '../lib/auth.js';
 
 export const adminRouter = Router();
 
@@ -94,4 +94,94 @@ adminRouter.post('/contributions/:id/confirm', async (req, res) => {
   });
 
   res.json({ contribution: updated });
+});
+
+adminRouter.get('/rsvps', async (_req, res) => {
+  const rsvps = await prisma.rsvp.findMany({
+    include: {
+      user: { select: { id: true, name: true, email: true } },
+    },
+    orderBy: { updatedAt: 'desc' },
+  });
+
+  const going = rsvps.filter((r) => r.status === 'GOING');
+  const declined = rsvps.filter((r) => r.status === 'NOT_GOING').length;
+  const totalCompanions = going.reduce((sum, r) => sum + r.companions, 0);
+
+  res.json({
+    rsvps,
+    summary: {
+      confirmedGuests: going.length,
+      totalCompanions,
+      totalPeople: going.length + totalCompanions,
+      declined,
+    },
+  });
+});
+
+const resetPasswordSchema = z.object({
+  newPassword: z
+    .string()
+    .min(6, 'A nova senha deve ter pelo menos 6 caracteres')
+    .max(128),
+});
+
+adminRouter.get('/users', async (req, res) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+
+  const users = await prisma.user.findMany({
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      createdAt: true,
+      rsvp: { select: { status: true, companions: true } },
+      _count: { select: { contributions: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const filtered = q
+    ? users.filter(
+        (u) =>
+          u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q),
+      )
+    : users;
+
+  res.json({
+    users: filtered.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      createdAt: u.createdAt,
+      rsvpStatus: u.rsvp?.status ?? null,
+      rsvpCompanions: u.rsvp?.companions ?? 0,
+      contributionsCount: u._count.contributions,
+    })),
+  });
+});
+
+adminRouter.post('/users/:id/reset-password', async (req, res) => {
+  const parsed = resetPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Senha inválida' });
+    return;
+  }
+
+  const id = String(req.params.id);
+  const existing = await prisma.user.findUnique({ where: { id } });
+  if (!existing) {
+    res.status(404).json({ error: 'Usuário não encontrado' });
+    return;
+  }
+
+  const passwordHash = await hashPassword(parsed.data.newPassword);
+  await prisma.user.update({
+    where: { id },
+    data: { passwordHash },
+  });
+
+  res.json({ ok: true });
 });
