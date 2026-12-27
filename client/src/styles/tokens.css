@@ -1,0 +1,56 @@
+:root {
+  /* Surfaces */
+  --bg-page: #faf7f2;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2ece3;
+  --bg-muted: #e7dfd3;
+
+  /* Text */
+  --text-primary: #1f1b18;
+  --text-secondary: #5c534a;
+  --text-muted: #7d7368;
+  --text-on-accent: #ffffff;
+
+  /* Brand & Accent (Terracota + Oliva acolhedora) */
+  --accent-primary: #b85635;
+  --accent-primary-hover: #9f4729;
+  --accent-primary-soft: #f9eae4;
+  --accent-secondary: #3f624d;
+  --accent-secondary-soft: #e6f0ea;
+
+  /* Semantic */
+  --success: #246a45;
+  --success-soft: #e3f3ea;
+  --warning: #9a5b13;
+  --warning-soft: #fdf1df;
+  --danger: #b42318;
+  --danger-soft: #feeceb;
+
+  /* Store Badges */
+  --shopee: #d84315;
+  --shopee-soft: #fdebe6;
+  --ml: #9a7000;
+  --ml-soft: #fef8dc;
+
+  /* Borders & Elevation */
+  --border-subtle: rgba(31, 27, 24, 0.1);
+  --border-strong: rgba(31, 27, 24, 0.2);
+  --shadow-sm: 0 1px 3px rgba(31, 27, 24, 0.06), 0 1px 2px rgba(31, 27, 24, 0.04);
+  --shadow-md: 0 8px 24px rgba(31, 27, 24, 0.08), 0 2px 6px rgba(31, 27, 24, 0.04);
+  --shadow-lg: 0 20px 44px rgba(31, 27, 24, 0.14);
+
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-normal: 260ms;
+}

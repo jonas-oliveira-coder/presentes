@@ -4,7 +4,8 @@
   "private": true,
   "description": "Monólito de lista de presentes (Jonas & May) com links de afiliado e Pix estático",
   "workspaces": [
-    "server"
+    "server",
+    "client"
   ],
   "scripts": {
     "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --workspace=server run dev\" \"npm --workspace=client run dev\"",
