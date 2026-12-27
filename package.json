@@ -1,0 +1,23 @@
+{
+  "name": "casa-lista-presentes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monólito de lista de presentes (Jonas & May) com links de afiliado e Pix estático",
+  "workspaces": [
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --workspace=server run dev\" \"npm --workspace=client run dev\"",
+    "build": "npm --workspace=client run build && npm --workspace=server run build",
+    "start": "NODE_ENV=production node server/dist/index.js",
+    "test": "npm --workspace=server test && npm --workspace=client test",
+    "db:generate": "npx prisma generate",
+    "db:push": "npx prisma db push",
+    "db:seed": "npx tsx prisma/seed.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prisma": "^6.5.0",
+    "tsx": "^4.19.3"
+  }
+}

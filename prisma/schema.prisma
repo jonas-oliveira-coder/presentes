@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String             @id @default(cuid())
+  name          String
+  email         String             @unique
+  passwordHash  String
+  role          String             @default("GUEST") // "ADMIN" | "GUEST"
+  createdAt     DateTime           @default(now())
+  contributions GiftContribution[]
+}
+
+model Gift {
+  id            String             @id @default(cuid())
+  title         String
+  description   String?
+  priceCents    Int
+  imageUrl      String?
+  productUrl    String
+  store         String             @default("SHOPEE") // "SHOPEE" | "MERCADO_LIVRE" | "OTHER"
+  category      String             @default("Casa")
+  quantity      Int                @default(1)
+  isActive      Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  contributions GiftContribution[]
+}
+
+model GiftContribution {
+  id          String    @id @default(cuid())
+  giftId      String
+  userId      String
+  type        String    // "PURCHASE_LINK" | "PIX"
+  status      String    // "RESERVED" | "PENDING_PIX" | "CONFIRMED" | "CANCELLED"
+  amountCents Int
+  message     String?
+  pixPayload  String?
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+
+  gift Gift @relation(fields: [giftId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([giftId, status])
+  @@index([userId])
+}
+
+model PixConfig {
+  id           Int      @id @default(1)
+  pixKey       String   @default("")
+  merchantName String   @default("Jonas e May")
+  merchantCity String   @default("Brasil")
+  txidPrefix   String   @default("CASA")
+  updatedAt    DateTime @updatedAt
+}
