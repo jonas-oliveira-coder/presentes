@@ -74,6 +74,7 @@ textarea {
   font-size: 0.9375rem;
   cursor: pointer;
   white-space: nowrap;
+  max-width: 100%;
   transition:
     background-color var(--duration-fast) var(--ease-out),
     transform var(--duration-fast) var(--ease-out),

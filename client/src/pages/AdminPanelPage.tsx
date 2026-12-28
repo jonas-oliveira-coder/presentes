@@ -551,7 +551,7 @@ export function AdminPanelPage() {
                   type="text"
                   className="input"
                   style={{ flex: '1 1 200px' }}
-                  placeholder="Nova categoria (ex: Área Gourmet)"
+                  placeholder="Nova categoria (ex: Gourmet)"
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                 />
@@ -610,7 +610,7 @@ export function AdminPanelPage() {
               />
             </div>
 
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 <Plus size={16} />
                 {saving
@@ -661,7 +661,7 @@ export function AdminPanelPage() {
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -724,7 +724,7 @@ export function AdminPanelPage() {
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {c.status !== 'CONFIRMED' && c.status !== 'CANCELLED' && (
                       <button
                         type="button"
