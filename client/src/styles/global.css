@@ -186,6 +186,8 @@ textarea {
 .select,
 .textarea {
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 44px;
   padding: 10px 14px;
   border-radius: var(--radius-md);
@@ -198,6 +200,11 @@ textarea {
     border-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 76px;
 }
 
 .input::placeholder,

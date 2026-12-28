@@ -100,6 +100,7 @@ export function GiftActionModal({ gift, onClose, onSuccess }: GiftActionModalPro
           gap: 16,
           maxHeight: '92vh',
           overflowY: 'auto',
+          overflowX: 'hidden',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
