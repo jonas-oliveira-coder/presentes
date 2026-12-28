@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Gift,
+  Home,
   LogOut,
   Menu,
   Moon,
@@ -189,30 +190,45 @@ export function Navbar() {
 
         {/* Mobile animated drawer */}
         {menuOpen && (
-          <nav
-            id="mobile-nav-drawer"
-            className="mobile-drawer"
-            aria-label="Menu móvel"
-          >
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) =>
-                `nav-link ${isActive ? 'nav-link-active' : ''}`
-              }
-              style={{ padding: '12px 14px' }}
+          <>
+            <div
+              onClick={() => setMenuOpen(false)}
+              aria-hidden="true"
+              style={{
+                position: 'fixed',
+                inset: 0,
+                top: 64,
+                background: 'rgba(0, 0, 0, 0.45)',
+                zIndex: 35,
+              }}
+            />
+            <nav
+              id="mobile-nav-drawer"
+              className="mobile-drawer"
+              aria-label="Menu móvel"
+              style={{ zIndex: 40 }}
             >
-              Início
-            </NavLink>
-            <NavLink
-              to="/presentes"
-              className={({ isActive }) =>
-                `nav-link ${isActive ? 'nav-link-active' : ''}`
-              }
-              style={{ padding: '12px 14px' }}
-            >
-              Lista de Presentes
-            </NavLink>
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? 'nav-link-active' : ''}`
+                }
+                style={{ padding: '12px 14px' }}
+              >
+                <Home size={16} />
+                Início
+              </NavLink>
+              <NavLink
+                to="/presentes"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? 'nav-link-active' : ''}`
+                }
+                style={{ padding: '12px 14px' }}
+              >
+                <Gift size={16} />
+                Lista de Presentes
+              </NavLink>
 
             {!user ? (
               <Link
@@ -257,6 +273,7 @@ export function Navbar() {
               </>
             )}
           </nav>
+          </>
         )}
       </div>
     </header>

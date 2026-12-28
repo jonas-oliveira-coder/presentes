@@ -27,6 +27,7 @@ export interface Rsvp {
   userId: string;
   status: RsvpStatus;
   companions: number;
+  companionNames: string[];
   note: string | null;
   updatedAt: string;
 }
@@ -271,7 +272,12 @@ export const api = {
   },
   rsvp: {
     getMine: () => request<{ rsvp: Rsvp | null }>('/api/rsvp/me'),
-    upsert: (body: { status: RsvpStatus; companions: number; note?: string }) =>
+    upsert: (body: {
+      status: RsvpStatus;
+      companions: number;
+      companionNames?: string[];
+      note?: string;
+    }) =>
       request<{ rsvp: Rsvp }>('/api/rsvp/me', {
         method: 'PUT',
         body: JSON.stringify(body),

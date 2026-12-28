@@ -40,11 +40,16 @@ describe('RSVP routes (/api/rsvp & /api/admin/rsvps)', () => {
     const goingRes = await request(app)
       .put('/api/rsvp/me')
       .set('Cookie', guestCookie)
-      .send({ status: 'GOING', companions: 2, note: 'Chegaremos cedo!' });
+      .send({
+        status: 'GOING',
+        companionNames: ['Pedro', 'Maria'],
+        note: 'Chegaremos cedo!',
+      });
     expect(goingRes.status).toBe(200);
     expect(goingRes.body.rsvp).toMatchObject({
       status: 'GOING',
       companions: 2,
+      companionNames: ['Pedro', 'Maria'],
       note: 'Chegaremos cedo!',
     });
 

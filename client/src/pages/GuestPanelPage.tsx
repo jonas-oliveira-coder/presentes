@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { CalendarCheck, Check, Copy, ExternalLink, XCircle } from 'lucide-react';
+import { CalendarCheck, Check, Copy, ExternalLink, Plus, UserPlus, X, XCircle } from 'lucide-react';
 import {
   api,
   ApiError,
@@ -21,7 +21,8 @@ export function GuestPanelPage() {
   const [copied, setCopied] = useState(false);
 
   const [rsvpStatus, setRsvpStatus] = useState<RsvpStatus>('GOING');
-  const [companions, setCompanions] = useState(0);
+  const [companionNames, setCompanionNames] = useState<string[]>([]);
+  const [companionInput, setCompanionInput] = useState('');
   const [rsvpNote, setRsvpNote] = useState('');
   const [rsvpSaved, setRsvpSaved] = useState(false);
   const [rsvpSaving, setRsvpSaving] = useState(false);
@@ -39,7 +40,7 @@ export function GuestPanelPage() {
       if (rsvpRes.rsvp) {
         setHasRsvp(true);
         setRsvpStatus(rsvpRes.rsvp.status);
-        setCompanions(rsvpRes.rsvp.companions);
+        setCompanionNames(rsvpRes.rsvp.companionNames || []);
         setRsvpNote(rsvpRes.rsvp.note || '');
       }
     } catch (err) {
@@ -53,19 +54,39 @@ export function GuestPanelPage() {
     void load();
   }, [load]);
 
+  function handleAddCompanion() {
+    const name = companionInput.trim();
+    if (!name || companionNames.length >= 10) return;
+    setCompanionNames((prev) => [...prev, name]);
+    setCompanionInput('');
+  }
+
+  function handleRemoveCompanion(index: number) {
+    setCompanionNames((prev) => prev.filter((_, i) => i !== index));
+  }
+
   async function handleSaveRsvp(e: FormEvent) {
     e.preventDefault();
     setRsvpSaving(true);
     setRsvpSaved(false);
     setError(null);
+    const pendingName = companionInput.trim();
+    const finalNames =
+      rsvpStatus === 'GOING'
+        ? pendingName && companionNames.length < 10
+          ? [...companionNames, pendingName]
+          : companionNames
+        : [];
     try {
       const res = await api.rsvp.upsert({
         status: rsvpStatus,
-        companions: rsvpStatus === 'GOING' ? companions : 0,
+        companions: finalNames.length,
+        companionNames: finalNames,
         note: rsvpNote.trim() || undefined,
       });
       setHasRsvp(true);
-      setCompanions(res.rsvp.companions);
+      setCompanionNames(res.rsvp.companionNames || []);
+      setCompanionInput('');
       setRsvpSaved(true);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Erro ao salvar presença');
@@ -136,7 +157,7 @@ export function GuestPanelPage() {
           {hasRsvp && (
             <span className={rsvpStatus === 'GOING' ? 'badge badge-success' : 'badge badge-danger'}>
               {rsvpStatus === 'GOING'
-                ? `Presença confirmada (${1 + companions} ${1 + companions === 1 ? 'pessoa' : 'pessoas'})`
+                ? `Presença confirmada (${1 + companionNames.length} ${1 + companionNames.length === 1 ? 'pessoa' : 'pessoas'})`
                 : 'Não poderei comparecer'}
             </span>
           )}
@@ -161,17 +182,71 @@ export function GuestPanelPage() {
           </div>
 
           {rsvpStatus === 'GOING' && (
-            <div className="field" style={{ maxWidth: 260 }}>
-              <label htmlFor="rsvp-companions">Quantos acompanhantes vão com você?</label>
-              <input
-                id="rsvp-companions"
-                type="number"
-                min={0}
-                max={10}
-                className="input"
-                value={companions}
-                onChange={(e) => setCompanions(Math.max(0, Math.min(10, Number(e.target.value) || 0)))}
-              />
+            <div className="field">
+              <label htmlFor="rsvp-companion-name">
+                Quem vai com você? ({companionNames.length}/10 acompanhantes)
+              </label>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <input
+                  id="rsvp-companion-name"
+                  type="text"
+                  className="input"
+                  style={{ flex: '1 1 200px' }}
+                  placeholder="Nome do acompanhante (ex: Pedro)"
+                  value={companionInput}
+                  onChange={(e) => setCompanionInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCompanion();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={!companionInput.trim() || companionNames.length >= 10}
+                  onClick={handleAddCompanion}
+                >
+                  <Plus size={16} />
+                  Adicionar
+                </button>
+              </div>
+              {companionNames.length > 0 && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                  {companionNames.map((name, idx) => (
+                    <span
+                      key={`${name}-${idx}`}
+                      className="badge badge-other"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '6px 10px',
+                        fontSize: '0.84rem',
+                      }}
+                    >
+                      <UserPlus size={13} />
+                      {name}
+                      <button
+                        type="button"
+                        aria-label={`Remover ${name}`}
+                        onClick={() => handleRemoveCompanion(idx)}
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          color: 'inherit',
+                          cursor: 'pointer',
+                          padding: 0,
+                          display: 'inline-flex',
+                        }}
+                      >
+                        <X size={13} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -180,7 +255,7 @@ export function GuestPanelPage() {
             <input
               id="rsvp-note"
               className="input"
-              placeholder="Ex: Levarei minha filha, sou vegetariano..."
+              placeholder="Ex: Restrição alimentar ou recado"
               value={rsvpNote}
               onChange={(e) => setRsvpNote(e.target.value)}
             />

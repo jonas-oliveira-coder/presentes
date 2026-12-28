@@ -828,6 +828,15 @@ export function AdminPanelPage() {
                           : 'Não poderá comparecer'}
                       </span>
                     </div>
+                    {r.status === 'GOING' && r.companionNames?.length > 0 && (
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                        {r.companionNames.map((compName, idx) => (
+                          <span key={`${r.id}-${idx}`} className="badge badge-other">
+                            + {compName}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: 4 }}>
                       {r.user.email}
                       {r.note ? ` • Observação: “${r.note}”` : ''}

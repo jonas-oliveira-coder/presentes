@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { hashPassword, requireAdmin, requireAuth } from '../lib/auth.js';
+import { formatRsvp } from './rsvp.js';
 
 export const adminRouter = Router();
 
@@ -109,7 +110,7 @@ adminRouter.get('/rsvps', async (_req, res) => {
   const totalCompanions = going.reduce((sum, r) => sum + r.companions, 0);
 
   res.json({
-    rsvps,
+    rsvps: rsvps.map(formatRsvp),
     summary: {
       confirmedGuests: going.length,
       totalCompanions,
