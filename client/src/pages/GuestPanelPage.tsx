@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { CalendarCheck, Check, Copy, ExternalLink, Plus, UserPlus, X, XCircle } from 'lucide-react';
+import { CalendarCheck, Check, Copy, ExternalLink, Plus, QrCode, UserPlus, X, XCircle } from 'lucide-react';
 import {
   api,
   ApiError,
@@ -10,6 +10,7 @@ import {
   type GiftContribution,
   type RsvpStatus,
 } from '../api/client';
+import { FreePixModal } from '../components/FreePixModal';
 import { useAuth } from '../context/AuthContext';
 
 export function GuestPanelPage() {
@@ -18,6 +19,7 @@ export function GuestPanelPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pixModalItem, setPixModalItem] = useState<GiftContribution | null>(null);
+  const [freePixOpen, setFreePixOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const [rsvpStatus, setRsvpStatus] = useState<RsvpStatus>('GOING');
@@ -128,9 +130,19 @@ export function GuestPanelPage() {
             Confirme sua presença e acompanhe seus presentes ou Pix enviados.
           </p>
         </div>
-        <Link to="/presentes" className="btn btn-primary">
-          Ver lista de presentes
-        </Link>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-pix"
+            onClick={() => setFreePixOpen(true)}
+          >
+            <QrCode size={16} />
+            Enviar Pix (valor livre)
+          </button>
+          <Link to="/presentes" className="btn btn-primary">
+            Ver lista de presentes
+          </Link>
+        </div>
       </div>
 
       {error && (
@@ -164,10 +176,11 @@ export function GuestPanelPage() {
         </div>
 
         <form onSubmit={handleSaveRsvp} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             <button
               type="button"
               className={`btn ${rsvpStatus === 'GOING' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ flex: '1 1 150px' }}
               onClick={() => setRsvpStatus('GOING')}
             >
               Sim, estarei lá!
@@ -175,6 +188,7 @@ export function GuestPanelPage() {
             <button
               type="button"
               className={`btn ${rsvpStatus === 'NOT_GOING' ? 'btn-danger' : 'btn-secondary'}`}
+              style={{ flex: '1 1 150px' }}
               onClick={() => setRsvpStatus('NOT_GOING')}
             >
               Não poderei ir
@@ -192,7 +206,7 @@ export function GuestPanelPage() {
                   type="text"
                   className="input"
                   style={{ flex: '1 1 200px' }}
-                  placeholder="Nome do acompanhante (ex: Pedro)"
+                  placeholder="Nome (ex: Pedro)"
                   value={companionInput}
                   onChange={(e) => setCompanionInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -313,7 +327,9 @@ export function GuestPanelPage() {
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    <h3 style={{ fontSize: '1.15rem' }}>{item.gift.title}</h3>
+                    <h3 style={{ fontSize: '1.15rem' }}>
+                      {item.gift?.title || 'Presente em dinheiro (Pix livre)'}
+                    </h3>
                     <span className={meta.badgeClass}>{meta.label}</span>
                   </div>
                   <p style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>
@@ -340,7 +356,7 @@ export function GuestPanelPage() {
                     )}
 
                   {item.type === 'PURCHASE_LINK' &&
-                    item.gift.productUrl &&
+                    item.gift?.productUrl &&
                     item.status !== 'CANCELLED' && (
                       <a
                         href={item.gift.productUrl}
@@ -400,7 +416,9 @@ export function GuestPanelPage() {
               textAlign: 'center',
             }}
           >
-            <h2 style={{ fontSize: '1.25rem' }}>{pixModalItem.gift.title}</h2>
+            <h2 style={{ fontSize: '1.25rem' }}>
+              {pixModalItem.gift?.title || 'Presente em dinheiro (Pix livre)'}
+            </h2>
             <p style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>
               {formatCurrencyBRL(pixModalItem.amountCents)}
             </p>
@@ -424,6 +442,14 @@ export function GuestPanelPage() {
             </button>
           </div>
         </div>
+      )}
+      {freePixOpen && (
+        <FreePixModal
+          onClose={() => setFreePixOpen(false)}
+          onSuccess={() => {
+            void load();
+          }}
+        />
       )}
     </main>
   );

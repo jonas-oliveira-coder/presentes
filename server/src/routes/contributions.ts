@@ -14,6 +14,15 @@ const createContributionSchema = z.object({
   message: z.string().trim().max(300).optional(),
 });
 
+const createFreePixSchema = z.object({
+  amountCents: z
+    .number()
+    .int('Valor inválido')
+    .min(100, 'O valor mínimo é R$ 1,00')
+    .max(10_000_000, 'Valor máximo excedido'),
+  message: z.string().trim().max(300).optional(),
+});
+
 class HttpError extends Error {
   constructor(
     public status: number,
@@ -42,6 +51,57 @@ contributionsRouter.get('/me', requireAuth, async (req: AuthenticatedRequest, re
   });
 
   res.json({ contributions });
+});
+
+contributionsRouter.post('/pix-free', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const parsed = createFreePixSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Dados inválidos' });
+    return;
+  }
+
+  const pixConfig = await prisma.pixConfig.findUnique({ where: { id: 1 } });
+  if (!pixConfig || !pixConfig.pixKey.trim()) {
+    res.status(400).json({
+      error: 'Chave Pix ainda não configurada pelos anfitriões',
+    });
+    return;
+  }
+
+  const txidSuffix = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const pixPayload = generateStaticPixPayload({
+    pixKey: pixConfig.pixKey,
+    merchantName: pixConfig.merchantName,
+    merchantCity: pixConfig.merchantCity,
+    amountCents: parsed.data.amountCents,
+    txid: `${pixConfig.txidPrefix}${txidSuffix}`,
+  });
+
+  const contribution = await prisma.giftContribution.create({
+    data: {
+      giftId: null,
+      userId: req.user!.id,
+      type: 'PIX',
+      status: 'PENDING_PIX',
+      amountCents: parsed.data.amountCents,
+      message: parsed.data.message || null,
+      pixPayload,
+    },
+    include: {
+      gift: {
+        select: {
+          id: true,
+          title: true,
+          priceCents: true,
+          imageUrl: true,
+          productUrl: true,
+          store: true,
+        },
+      },
+    },
+  });
+
+  res.status(201).json({ contribution });
 });
 
 contributionsRouter.post('/', requireAuth, async (req: AuthenticatedRequest, res) => {

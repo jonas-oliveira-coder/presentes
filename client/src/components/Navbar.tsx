@@ -258,7 +258,7 @@ export function Navbar() {
                     style={{ padding: '12px 14px' }}
                   >
                     <UserIcon size={16} />
-                    Minha área (Presença &amp; Presentes)
+                    Minha área
                   </NavLink>
                 )}
                 <button

@@ -128,4 +128,35 @@ describe('Contributions & Admin Pix routes', () => {
     expect(meRes.body.contributions).toHaveLength(1);
     expect(meRes.body.contributions[0].status).toBe('CONFIRMED');
   });
+
+  it('supports free-amount Pix contribution without a gift', async () => {
+    const adminCookie = await createAndLogin('ADMIN', 'admin@example.com');
+    const guestCookie = await createAndLogin('GUEST', 'maria@example.com');
+
+    await request(app)
+      .put('/api/admin/pix-config')
+      .set('Cookie', adminCookie)
+      .send({
+        pixKey: 'jonas@presentes.local',
+        merchantName: 'Jonas e Mayra',
+        merchantCity: 'Sao Paulo',
+        txidPrefix: 'CASA',
+      });
+
+    const badRes = await request(app)
+      .post('/api/contributions/pix-free')
+      .set('Cookie', guestCookie)
+      .send({ amountCents: 50 });
+    expect(badRes.status).toBe(400);
+
+    const okRes = await request(app)
+      .post('/api/contributions/pix-free')
+      .set('Cookie', guestCookie)
+      .send({ amountCents: 10000, message: 'Felicidades ao casal!' });
+    expect(okRes.status).toBe(201);
+    expect(okRes.body.contribution.gift).toBeNull();
+    expect(okRes.body.contribution.status).toBe('PENDING_PIX');
+    expect(okRes.body.contribution.amountCents).toBe(10000);
+    expect(okRes.body.contribution.pixPayload).toContain('5406100.00');
+  });
 });

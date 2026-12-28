@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarCheck, Search, Sparkles } from 'lucide-react';
+import { CalendarCheck, QrCode, Search, Sparkles } from 'lucide-react';
 import { api, type Gift } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { GiftCard } from '../components/GiftCard';
 import { GiftActionModal } from '../components/GiftActionModal';
+import { FreePixModal } from '../components/FreePixModal';
 
 function FloralCorner({ style }: { style: CSSProperties }) {
   return (
@@ -46,6 +47,7 @@ export function HomePage() {
   const [onlyAvailable, setOnlyAvailable] = useState(false);
 
   const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
+  const [freePixOpen, setFreePixOpen] = useState(false);
 
   const loadGifts = useCallback(async () => {
     setLoading(true);
@@ -155,6 +157,20 @@ export function HomePage() {
             <CalendarCheck size={17} />
             Confirmar minha presença
           </Link>
+          <button
+            type="button"
+            className="btn btn-pix"
+            onClick={() => {
+              if (!user) {
+                navigate('/login', { state: { from: '/presentes' } });
+                return;
+              }
+              setFreePixOpen(true);
+            }}
+          >
+            <QrCode size={17} />
+            Enviar Pix (valor livre)
+          </button>
         </div>
       </section>
 
@@ -290,6 +306,14 @@ export function HomePage() {
         <GiftActionModal
           gift={selectedGift}
           onClose={() => setSelectedGift(null)}
+          onSuccess={() => {
+            void loadGifts();
+          }}
+        />
+      )}
+      {freePixOpen && (
+        <FreePixModal
+          onClose={() => setFreePixOpen(false)}
           onSuccess={() => {
             void loadGifts();
           }}

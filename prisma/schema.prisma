@@ -55,7 +55,7 @@ model Gift {
 
 model GiftContribution {
   id          String    @id @default(cuid())
-  giftId      String
+  giftId      String?
   userId      String
   type        String    // "PURCHASE_LINK" | "PIX"
   status      String    // "RESERVED" | "PENDING_PIX" | "CONFIRMED" | "CANCELLED"
@@ -65,8 +65,8 @@ model GiftContribution {
   createdAt   DateTime  @default(now())
   confirmedAt DateTime?
 
-  gift Gift @relation(fields: [giftId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gift Gift? @relation(fields: [giftId], references: [id], onDelete: Cascade)
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([giftId, status])
   @@index([userId])

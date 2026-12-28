@@ -27,7 +27,7 @@ export function createApp() {
   app.use(cookieParser());
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'casa-server' });
+    res.json({ ok: true, service: 'presentes-server' });
   });
 
   app.use('/api/auth', authRouter);

@@ -83,7 +83,7 @@ export interface Gift {
 
 export interface GiftContribution {
   id: string;
-  giftId: string;
+  giftId: string | null;
   userId: string;
   type: ContributionType;
   status: ContributionStatus;
@@ -99,7 +99,7 @@ export interface GiftContribution {
     imageUrl?: string | null;
     productUrl?: string;
     store: StoreType;
-  };
+  } | null;
   user?: {
     id: string;
     name: string;
@@ -232,6 +232,11 @@ export const api = {
     mine: () => request<{ contributions: GiftContribution[] }>('/api/contributions/me'),
     create: (body: { giftId: string; type: ContributionType; message?: string }) =>
       request<{ contribution: GiftContribution }>('/api/contributions', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    createFreePix: (body: { amountCents: number; message?: string }) =>
+      request<{ contribution: GiftContribution }>('/api/contributions/pix-free', {
         method: 'POST',
         body: JSON.stringify(body),
       }),

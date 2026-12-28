@@ -709,7 +709,7 @@ export function AdminPanelPage() {
                 >
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <strong>{c.gift.title}</strong>
+                      <strong>{c.gift?.title || 'Presente em dinheiro (Pix livre)'}</strong>
                       <span className={statusMeta.badgeClass}>{statusMeta.label}</span>
                     </div>
                     <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: 4 }}>
