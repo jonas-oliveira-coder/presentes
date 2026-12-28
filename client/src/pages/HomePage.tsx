@@ -182,6 +182,8 @@ export function HomePage() {
         aria-label="Filtros da lista"
         className="animate-enter"
         style={{
+          position: 'relative',
+          zIndex: 20,
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
           gap: 12,
