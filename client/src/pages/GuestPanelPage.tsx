@@ -130,16 +130,17 @@ export function GuestPanelPage() {
             Confirme sua presença e acompanhe seus presentes ou Pix enviados.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', width: '100%', maxWidth: 420 }}>
           <button
             type="button"
             className="btn btn-pix"
+            style={{ flex: '1 1 170px' }}
             onClick={() => setFreePixOpen(true)}
           >
             <QrCode size={16} />
-            Enviar Pix (valor livre)
+            Enviar Pix
           </button>
-          <Link to="/presentes" className="btn btn-primary">
+          <Link to="/presentes" className="btn btn-primary" style={{ flex: '1 1 170px' }}>
             Ver lista de presentes
           </Link>
         </div>
@@ -328,7 +329,7 @@ export function GuestPanelPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                     <h3 style={{ fontSize: '1.15rem' }}>
-                      {item.gift?.title || 'Presente em dinheiro (Pix livre)'}
+                      {item.gift?.title || 'Presente em dinheiro via Pix'}
                     </h3>
                     <span className={meta.badgeClass}>{meta.label}</span>
                   </div>
@@ -417,7 +418,7 @@ export function GuestPanelPage() {
             }}
           >
             <h2 style={{ fontSize: '1.25rem' }}>
-              {pixModalItem.gift?.title || 'Presente em dinheiro (Pix livre)'}
+              {pixModalItem.gift?.title || 'Presente em dinheiro via Pix'}
             </h2>
             <p style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>
               {formatCurrencyBRL(pixModalItem.amountCents)}

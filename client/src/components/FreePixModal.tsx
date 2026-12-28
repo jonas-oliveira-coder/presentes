@@ -94,7 +94,7 @@ export function FreePixModal({ onClose, onSuccess }: FreePixModalProps) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div>
             <h2 id="free-pix-modal-title" style={{ fontSize: '1.35rem' }}>
-              Presentear com Pix (valor livre)
+              Presentear com Pix
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginTop: 4 }}>
               Escolha um valor sugerido ou digite quanto deseja enviar para o casal.
@@ -138,7 +138,7 @@ export function FreePixModal({ onClose, onSuccess }: FreePixModalProps) {
             </div>
 
             <div className="field">
-              <label htmlFor="free-pix-amount">Ou digite outro valor (R$)</label>
+              <label htmlFor="free-pix-amount">Ou digite outro valor em R$</label>
               <input
                 id="free-pix-amount"
                 type="text"
@@ -151,7 +151,7 @@ export function FreePixModal({ onClose, onSuccess }: FreePixModalProps) {
             </div>
 
             <div className="field">
-              <label htmlFor="free-pix-message">Recado para Jonas &amp; Mayra (opcional)</label>
+              <label htmlFor="free-pix-message">Recado para Jonas &amp; Mayra</label>
               <textarea
                 id="free-pix-message"
                 className="input"

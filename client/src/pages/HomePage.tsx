@@ -148,18 +148,30 @@ export function HomePage() {
           valor exato via Pix com QR Code na hora.
         </p>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: 10,
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            width: '100%',
+            maxWidth: 460,
+            marginTop: 6,
+          }}
+        >
           <Link
             to={user ? '/me' : '/login'}
             state={user ? undefined : { from: '/me' }}
             className="btn btn-primary"
+            style={{ flex: '1 1 200px' }}
           >
             <CalendarCheck size={17} />
-            Confirmar minha presença
+            Confirmar presença
           </Link>
           <button
             type="button"
             className="btn btn-pix"
+            style={{ flex: '1 1 200px' }}
             onClick={() => {
               if (!user) {
                 navigate('/login', { state: { from: '/presentes' } });
@@ -169,7 +181,7 @@ export function HomePage() {
             }}
           >
             <QrCode size={17} />
-            Enviar Pix (valor livre)
+            Enviar Pix
           </button>
         </div>
       </section>
