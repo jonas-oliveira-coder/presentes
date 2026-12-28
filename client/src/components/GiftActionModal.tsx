@@ -102,7 +102,7 @@ export function GiftActionModal({ gift, onClose, onSuccess }: GiftActionModalPro
           overflowY: 'auto',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div>
             <h2 id="modal-title" style={{ fontSize: '1.35rem' }}>
               {gift.title}
@@ -116,7 +116,7 @@ export function GiftActionModal({ gift, onClose, onSuccess }: GiftActionModalPro
             className="btn btn-secondary"
             onClick={onClose}
             aria-label="Fechar janela"
-            style={{ minHeight: 36, padding: '0 10px' }}
+            style={{ width: 36, height: 36, minHeight: 36, padding: 0, flexShrink: 0 }}
           >
             <X size={18} />
           </button>
@@ -144,7 +144,7 @@ export function GiftActionModal({ gift, onClose, onSuccess }: GiftActionModalPro
             </div>
 
             <div className="field">
-              <label htmlFor="gift-message">Recado para Jonas & Mayra (opcional)</label>
+              <label htmlFor="gift-message">Recado para Jonas & Mayra</label>
               <textarea
                 id="gift-message"
                 className="textarea"
