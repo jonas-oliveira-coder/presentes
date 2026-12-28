@@ -8,6 +8,7 @@ import {
   type Gift,
   type GiftContribution,
 } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 
 interface GiftActionModalProps {
   gift: Gift;
@@ -16,7 +17,9 @@ interface GiftActionModalProps {
 }
 
 export function GiftActionModal({ gift, onClose, onSuccess }: GiftActionModalProps) {
+  const { user } = useAuth();
   const [tab, setTab] = useState<'PIX' | 'LINK'>('PIX');
+  const [donorName, setDonorName] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +33,7 @@ export function GiftActionModal({ gift, onClose, onSuccess }: GiftActionModalPro
       const res = await api.contributions.create({
         giftId: gift.id,
         type: 'PIX',
+        donorName: donorName.trim() || undefined,
         message: message.trim() || undefined,
       });
       setCreated(res.contribution);
@@ -160,6 +164,19 @@ export function GiftActionModal({ gift, onClose, onSuccess }: GiftActionModalPro
                   <strong>{formatCurrencyBRL(gift.priceCents)}</strong>. Depois de pagar,
                   o casal confirma o recebimento no painel.
                 </p>
+                {!user && (
+                  <div className="field">
+                    <label htmlFor="gift-pix-donor">Seu nome</label>
+                    <input
+                      id="gift-pix-donor"
+                      type="text"
+                      className="input"
+                      placeholder="Deixe em branco para Desconhecido"
+                      value={donorName}
+                      onChange={(e) => setDonorName(e.target.value)}
+                    />
+                  </div>
+                )}
                 <button
                   type="button"
                   className="btn btn-pix"

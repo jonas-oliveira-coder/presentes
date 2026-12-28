@@ -158,5 +158,26 @@ describe('Contributions & Admin Pix routes', () => {
     expect(okRes.body.contribution.status).toBe('PENDING_PIX');
     expect(okRes.body.contribution.amountCents).toBe(10000);
     expect(okRes.body.contribution.pixPayload).toContain('5406100.00');
+
+    // Unauthenticated guest sends Pix without logging in -> saved as Desconhecido
+    const anonRes = await request(app)
+      .post('/api/contributions/pix-free')
+      .send({ amountCents: 5000 });
+    expect(anonRes.status).toBe(201);
+    expect(anonRes.body.contribution.donorName).toBe('Desconhecido');
+    expect(anonRes.body.contribution.userId).toBeNull();
+
+    // Admin can rename donorName and delete contribution
+    const renameRes = await request(app)
+      .patch(`/api/admin/contributions/${anonRes.body.contribution.id}`)
+      .set('Cookie', adminCookie)
+      .send({ donorName: 'Tia Lucia' });
+    expect(renameRes.status).toBe(200);
+    expect(renameRes.body.contribution.donorName).toBe('Tia Lucia');
+
+    const delRes = await request(app)
+      .delete(`/api/admin/contributions/${anonRes.body.contribution.id}`)
+      .set('Cookie', adminCookie);
+    expect(delRes.status).toBe(200);
   });
 });

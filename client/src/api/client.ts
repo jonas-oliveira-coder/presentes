@@ -84,7 +84,8 @@ export interface Gift {
 export interface GiftContribution {
   id: string;
   giftId: string | null;
-  userId: string;
+  userId: string | null;
+  donorName?: string | null;
   type: ContributionType;
   status: ContributionStatus;
   amountCents: number;
@@ -230,12 +231,12 @@ export const api = {
   },
   contributions: {
     mine: () => request<{ contributions: GiftContribution[] }>('/api/contributions/me'),
-    create: (body: { giftId: string; type: ContributionType; message?: string }) =>
+    create: (body: { giftId: string; type: ContributionType; donorName?: string; message?: string }) =>
       request<{ contribution: GiftContribution }>('/api/contributions', {
         method: 'POST',
         body: JSON.stringify(body),
       }),
-    createFreePix: (body: { amountCents: number; message?: string }) =>
+    createFreePix: (body: { amountCents: number; donorName?: string; message?: string }) =>
       request<{ contribution: GiftContribution }>('/api/contributions/pix-free', {
         method: 'POST',
         body: JSON.stringify(body),
@@ -263,6 +264,15 @@ export const api = {
         `/api/admin/contributions/${id}/confirm`,
         { method: 'POST' },
       ),
+    updateContribution: (id: string, donorName: string) =>
+      request<{ contribution: GiftContribution }>(
+        `/api/admin/contributions/${id}`,
+        { method: 'PATCH', body: JSON.stringify({ donorName }) },
+      ),
+    deleteContribution: (id: string) =>
+      request<{ ok: boolean }>(`/api/admin/contributions/${id}`, {
+        method: 'DELETE',
+      }),
     listRsvps: () =>
       request<{ rsvps: AdminRsvpItem[]; summary: AdminRsvpSummary }>('/api/admin/rsvps'),
     listUsers: (q?: string) => {

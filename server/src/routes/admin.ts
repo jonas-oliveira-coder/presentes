@@ -97,6 +97,46 @@ adminRouter.post('/contributions/:id/confirm', async (req, res) => {
   res.json({ contribution: updated });
 });
 
+const updateContributionSchema = z.object({
+  donorName: z.string().trim().max(80),
+});
+
+adminRouter.patch('/contributions/:id', async (req, res) => {
+  const parsed = updateContributionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Nome inválido' });
+    return;
+  }
+
+  const existing = await prisma.giftContribution.findUnique({
+    where: { id: req.params.id },
+  });
+  if (!existing) {
+    res.status(404).json({ error: 'Contribuição não encontrada' });
+    return;
+  }
+
+  const updated = await prisma.giftContribution.update({
+    where: { id: existing.id },
+    data: { donorName: parsed.data.donorName.trim() || 'Desconhecido' },
+  });
+
+  res.json({ contribution: updated });
+});
+
+adminRouter.delete('/contributions/:id', async (req, res) => {
+  const existing = await prisma.giftContribution.findUnique({
+    where: { id: req.params.id },
+  });
+  if (!existing) {
+    res.status(404).json({ error: 'Contribuição não encontrada' });
+    return;
+  }
+
+  await prisma.giftContribution.delete({ where: { id: existing.id } });
+  res.json({ ok: true });
+});
+
 adminRouter.get('/rsvps', async (_req, res) => {
   const rsvps = await prisma.rsvp.findMany({
     include: {

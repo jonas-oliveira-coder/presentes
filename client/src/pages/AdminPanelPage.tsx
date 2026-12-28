@@ -57,6 +57,8 @@ export function AdminPanelPage() {
   const [userSearch, setUserSearch] = useState('');
   const [resetTargetId, setResetTargetId] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
+  const [editingContribId, setEditingContribId] = useState<string | null>(null);
+  const [editingDonorName, setEditingDonorName] = useState('');
 
   const [pixConfig, setPixConfig] = useState<PixConfig>({
     id: 1,
@@ -278,6 +280,36 @@ export function AdminPanelPage() {
       setFeedback({
         type: 'error',
         text: err instanceof ApiError ? err.message : 'Erro ao cancelar',
+      });
+    }
+  }
+
+  async function handleSaveDonorName(id: string) {
+    setFeedback(null);
+    try {
+      await api.admin.updateContribution(id, editingDonorName);
+      setEditingContribId(null);
+      setEditingDonorName('');
+      setFeedback({ type: 'success', text: 'Nome atualizado com sucesso!' });
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof ApiError ? err.message : 'Erro ao atualizar nome',
+      });
+    }
+  }
+
+  async function handleDeleteContribution(id: string) {
+    setFeedback(null);
+    try {
+      await api.admin.deleteContribution(id);
+      setFeedback({ type: 'success', text: 'Contribuição removida.' });
+      await loadAll();
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof ApiError ? err.message : 'Erro ao remover contribuição',
       });
     }
   }
@@ -713,10 +745,37 @@ export function AdminPanelPage() {
                       <span className={statusMeta.badgeClass}>{statusMeta.label}</span>
                     </div>
                     <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: 4 }}>
-                      Convidado: {c.user?.name} ({c.user?.email}) •{' '}
+                      De: <strong>{c.donorName || c.user?.name || 'Desconhecido'}</strong>
+                      {c.user?.email ? ` (${c.user.email})` : ''} •{' '}
                       <strong>{formatCurrencyBRL(c.amountCents)}</strong> •{' '}
                       {CONTRIBUTION_TYPE_LABEL[c.type]}
                     </p>
+                    {editingContribId === c.id && (
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                        <input
+                          type="text"
+                          className="input"
+                          style={{ flex: '1 1 180px' }}
+                          placeholder="Nome do remetente"
+                          value={editingDonorName}
+                          onChange={(e) => setEditingDonorName(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => void handleSaveDonorName(c.id)}
+                        >
+                          Salvar nome
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => setEditingContribId(null)}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    )}
                     {c.message && (
                       <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: 4 }}>
                         Recado: “{c.message}”
@@ -735,6 +794,17 @@ export function AdminPanelPage() {
                         Confirmar recebimento
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setEditingContribId(c.id);
+                        setEditingDonorName(c.donorName || c.user?.name || 'Desconhecido');
+                      }}
+                    >
+                      <Edit3 size={15} />
+                      Editar nome
+                    </button>
                     {c.status !== 'CANCELLED' && (
                       <button
                         type="button"
@@ -745,6 +815,14 @@ export function AdminPanelPage() {
                         Cancelar
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      onClick={() => void handleDeleteContribution(c.id)}
+                    >
+                      <Trash2 size={15} />
+                      Excluir
+                    </button>
                   </div>
                 </div>
               );

@@ -85,10 +85,6 @@ export function HomePage() {
   }, [gifts, serverCategories]);
 
   function handleSelectGift(gift: Gift) {
-    if (!user) {
-      navigate('/login', { state: { from: '/presentes' } });
-      return;
-    }
     setSelectedGift(gift);
   }
 
@@ -172,13 +168,7 @@ export function HomePage() {
             type="button"
             className="btn btn-pix"
             style={{ flex: '1 1 200px' }}
-            onClick={() => {
-              if (!user) {
-                navigate('/login', { state: { from: '/presentes' } });
-                return;
-              }
-              setFreePixOpen(true);
-            }}
+            onClick={() => setFreePixOpen(true)}
           >
             <QrCode size={17} />
             Enviar Pix

@@ -7,6 +7,7 @@ import {
   formatCurrencyBRL,
   type GiftContribution,
 } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 
 interface FreePixModalProps {
   onClose: () => void;
@@ -16,7 +17,9 @@ interface FreePixModalProps {
 const PRESET_AMOUNTS_REAIS = [30, 50, 100, 150, 200] as const;
 
 export function FreePixModal({ onClose, onSuccess }: FreePixModalProps) {
+  const { user } = useAuth();
   const [amountInput, setAmountInput] = useState('50,00');
+  const [donorName, setDonorName] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +44,7 @@ export function FreePixModal({ onClose, onSuccess }: FreePixModalProps) {
     try {
       const res = await api.contributions.createFreePix({
         amountCents,
+        donorName: donorName.trim() || undefined,
         message: message.trim() || undefined,
       });
       setContribution(res.contribution);
@@ -149,6 +153,20 @@ export function FreePixModal({ onClose, onSuccess }: FreePixModalProps) {
                 onChange={(e) => setAmountInput(e.target.value)}
               />
             </div>
+
+            {!user && (
+              <div className="field">
+                <label htmlFor="free-pix-donor">Seu nome</label>
+                <input
+                  id="free-pix-donor"
+                  type="text"
+                  className="input"
+                  placeholder="Deixe em branco para Desconhecido"
+                  value={donorName}
+                  onChange={(e) => setDonorName(e.target.value)}
+                />
+              </div>
+            )}
 
             <div className="field">
               <label htmlFor="free-pix-message">Recado para Jonas &amp; Mayra</label>

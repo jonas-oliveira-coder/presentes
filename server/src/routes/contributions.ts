@@ -1,16 +1,27 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
-import { requireAuth, type AuthenticatedRequest } from '../lib/auth.js';
+import {
+  AUTH_COOKIE_NAME,
+  requireAuth,
+  verifyAuthToken,
+  type AuthenticatedRequest,
+} from '../lib/auth.js';
 import { generateStaticPixPayload } from '../lib/pix.js';
 
 export const contributionsRouter = Router();
 
 const ACTIVE_STATUSES = ['RESERVED', 'PENDING_PIX', 'CONFIRMED'] as const;
 
+function getOptionalUser(req: Request) {
+  const token = req.cookies?.[AUTH_COOKIE_NAME];
+  return token ? verifyAuthToken(token) : null;
+}
+
 const createContributionSchema = z.object({
   giftId: z.string().min(1, 'Presente obrigatório'),
   type: z.enum(['PURCHASE_LINK', 'PIX']),
+  donorName: z.string().trim().max(80).optional(),
   message: z.string().trim().max(300).optional(),
 });
 
@@ -20,6 +31,7 @@ const createFreePixSchema = z.object({
     .int('Valor inválido')
     .min(100, 'O valor mínimo é R$ 1,00')
     .max(10_000_000, 'Valor máximo excedido'),
+  donorName: z.string().trim().max(80).optional(),
   message: z.string().trim().max(300).optional(),
 });
 
@@ -53,12 +65,15 @@ contributionsRouter.get('/me', requireAuth, async (req: AuthenticatedRequest, re
   res.json({ contributions });
 });
 
-contributionsRouter.post('/pix-free', requireAuth, async (req: AuthenticatedRequest, res) => {
+contributionsRouter.post('/pix-free', async (req, res) => {
   const parsed = createFreePixSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Dados inválidos' });
     return;
   }
+
+  const caller = getOptionalUser(req);
+  const donorName = parsed.data.donorName?.trim() || caller?.name || 'Desconhecido';
 
   const pixConfig = await prisma.pixConfig.findUnique({ where: { id: 1 } });
   if (!pixConfig || !pixConfig.pixKey.trim()) {
@@ -80,7 +95,8 @@ contributionsRouter.post('/pix-free', requireAuth, async (req: AuthenticatedRequ
   const contribution = await prisma.giftContribution.create({
     data: {
       giftId: null,
-      userId: req.user!.id,
+      userId: caller?.id ?? null,
+      donorName,
       type: 'PIX',
       status: 'PENDING_PIX',
       amountCents: parsed.data.amountCents,
@@ -104,12 +120,19 @@ contributionsRouter.post('/pix-free', requireAuth, async (req: AuthenticatedRequ
   res.status(201).json({ contribution });
 });
 
-contributionsRouter.post('/', requireAuth, async (req: AuthenticatedRequest, res) => {
+contributionsRouter.post('/', async (req, res) => {
   const parsed = createContributionSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Dados inválidos' });
     return;
   }
+
+  const caller = getOptionalUser(req);
+  if (parsed.data.type === 'PURCHASE_LINK' && !caller) {
+    res.status(401).json({ error: 'Faça login para reservar um presente da loja' });
+    return;
+  }
+  const donorName = parsed.data.donorName?.trim() || caller?.name || 'Desconhecido';
 
   try {
     const contribution = await prisma.$transaction(async (tx) => {
@@ -152,7 +175,8 @@ contributionsRouter.post('/', requireAuth, async (req: AuthenticatedRequest, res
       return tx.giftContribution.create({
         data: {
           giftId: gift.id,
-          userId: req.user!.id,
+          userId: caller?.id ?? null,
+          donorName,
           type: parsed.data.type,
           status: parsed.data.type === 'PIX' ? 'PENDING_PIX' : 'RESERVED',
           amountCents: gift.priceCents,
