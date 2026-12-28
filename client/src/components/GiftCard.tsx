@@ -73,7 +73,14 @@ export function GiftCard({ gift, onSelect }: GiftCardProps) {
         {!isAvailable && (
           <span
             className="badge badge-success"
-            style={{ position: 'absolute', top: 12, right: 12 }}
+            style={{
+              position: 'absolute',
+              top: 12,
+              right: 12,
+              background: '#15803D',
+              color: '#FFFFFF',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
+            }}
           >
             Já presenteado
           </span>
