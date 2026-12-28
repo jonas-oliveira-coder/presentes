@@ -100,8 +100,6 @@ export function CustomSelect({
             margin: 0,
             padding: 6,
             listStyle: 'none',
-            maxHeight: 260,
-            overflowY: 'auto',
             boxShadow: 'var(--shadow-lg)',
           }}
         >
