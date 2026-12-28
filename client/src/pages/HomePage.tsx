@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import { GiftCard } from '../components/GiftCard';
 import { GiftActionModal } from '../components/GiftActionModal';
 import { FreePixModal } from '../components/FreePixModal';
+import { CustomSelect } from '../components/CustomSelect';
+import { CustomCheckbox } from '../components/CustomCheckbox';
 
 function FloralCorner({ style }: { style: CSSProperties }) {
   return (
@@ -215,54 +217,37 @@ export function HomePage() {
 
         <div className="field">
           <label htmlFor="store-filter">Loja</label>
-          <select
+          <CustomSelect
             id="store-filter"
-            className="select"
             value={storeFilter}
-            onChange={(e) => setStoreFilter(e.target.value)}
-          >
-            <option value="ALL">Todas as lojas</option>
-            <option value="SHOPEE">Shopee</option>
-            <option value="MERCADO_LIVRE">Mercado Livre</option>
-            <option value="OTHER">Outras lojas</option>
-          </select>
+            onChange={setStoreFilter}
+            options={[
+              { value: 'ALL', label: 'Todas as lojas' },
+              { value: 'SHOPEE', label: 'Shopee' },
+              { value: 'MERCADO_LIVRE', label: 'Mercado Livre' },
+              { value: 'OTHER', label: 'Outras lojas' },
+            ]}
+          />
         </div>
 
         <div className="field">
           <label htmlFor="category-filter">Ambiente / Categoria</label>
-          <select
+          <CustomSelect
             id="category-filter"
-            className="select"
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-          >
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat === 'ALL' ? 'Todas as categorias' : cat}
-              </option>
-            ))}
-          </select>
+            onChange={setCategoryFilter}
+            options={categories.map((cat) => ({
+              value: cat,
+              label: cat === 'ALL' ? 'Todas as categorias' : cat,
+            }))}
+          />
         </div>
 
-        <label
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            minHeight: 42,
-            cursor: 'pointer',
-            fontWeight: 600,
-            fontSize: '0.9rem',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <input
-            type="checkbox"
-            checked={onlyAvailable}
-            onChange={(e) => setOnlyAvailable(e.target.checked)}
-          />
-          Somente disponíveis
-        </label>
+        <CustomCheckbox
+          checked={onlyAvailable}
+          onChange={setOnlyAvailable}
+          label="Somente disponíveis"
+        />
       </section>
 
       {error && (

@@ -24,6 +24,7 @@ import {
   type PixConfig,
   type StoreType,
 } from '../api/client';
+import { CustomSelect } from '../components/CustomSelect';
 
 type AdminTab = 'GIFTS' | 'CONTRIBUTIONS' | 'RSVPS' | 'USERS' | 'PIX';
 
@@ -466,35 +467,31 @@ export function AdminPanelPage() {
 
               <div className="field">
                 <label htmlFor="gift-store">Fonte / Loja</label>
-                <select
+                <CustomSelect
                   id="gift-store"
-                  className="select"
                   value={form.store}
-                  onChange={(e) => setForm({ ...form, store: e.target.value as StoreType })}
-                >
-                  <option value="SHOPEE">Shopee</option>
-                  <option value="MERCADO_LIVRE">Mercado Livre</option>
-                  <option value="OTHER">Outra</option>
-                </select>
+                  onChange={(val) => setForm({ ...form, store: val as StoreType })}
+                  options={[
+                    { value: 'SHOPEE', label: 'Shopee' },
+                    { value: 'MERCADO_LIVRE', label: 'Mercado Livre' },
+                    { value: 'OTHER', label: 'Outra' },
+                  ]}
+                />
               </div>
 
               <div className="field">
                 <label htmlFor="gift-category">Categoria / Ambiente</label>
-                <select
+                <CustomSelect
                   id="gift-category"
-                  className="select"
                   value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                >
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.name}>
-                      {cat.name}
-                    </option>
-                  ))}
-                  {!categories.some((c) => c.name === form.category) && form.category && (
-                    <option value={form.category}>{form.category}</option>
-                  )}
-                </select>
+                  onChange={(val) => setForm({ ...form, category: val })}
+                  options={[
+                    ...categories.map((cat) => ({ value: cat.name, label: cat.name })),
+                    ...(!categories.some((c) => c.name === form.category) && form.category
+                      ? [{ value: form.category, label: form.category }]
+                      : []),
+                  ]}
+                />
               </div>
 
               <div className="field">
